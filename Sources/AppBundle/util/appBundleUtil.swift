@@ -27,17 +27,19 @@ private struct AppServerTerminationHandler: TerminationHandler {
     @MainActor
     func beforeTermination() {
         // Make all windows fullscreen before Quit
+        let deadline = DispatchTime.now() + .seconds(3)
         for window in MacWindow.allWindowsMap.values {
+            if DispatchTime.now() >= deadline { break }
             // makeAllWindowsVisibleAndRestoreSize may be invoked when something went wrong (e.g. some windows are unbound)
             // that's why it's not allowed to use `.parent` call in here
-            let monitor = window.macApp.getAxRectForTermination(window.windowId)?.center.monitorApproximation ?? mainMonitorInfo
+            let monitor = window.macApp.getAxRectForTermination(window.windowId, until: deadline)?.center.monitorApproximation ?? mainMonitorInfo
             let monitorVisibleRect = monitor.visibleRect
             let windowSize = window.lastFloatingSize ?? CGSize(width: monitorVisibleRect.width, height: monitorVisibleRect.height)
-            let point = Point(
+            let point = monitorVisibleRect.topLeftCorner + Point(
                 x: (monitorVisibleRect.width - windowSize.width) / 2,
                 y: (monitorVisibleRect.height - windowSize.height) / 2,
             )
-            window.macApp.setAxFrameForTermination(window.windowId, point, windowSize)
+            window.macApp.setAxFrameForTermination(window.windowId, point, windowSize, until: deadline)
         }
         if isDebug {
             let semaphore = DispatchSemaphore(value: 0)
@@ -47,7 +49,7 @@ private struct AppServerTerminationHandler: TerminationHandler {
                 await toggleReleaseServerIfDebug(.on)
                 semaphore.signal()
             }
-            semaphore.wait()
+            _ = semaphore.wait(timeout: .now() + .seconds(1))
         }
     }
 }

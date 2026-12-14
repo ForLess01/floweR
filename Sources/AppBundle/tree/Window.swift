@@ -29,7 +29,7 @@ open class Window: TreeNode, Hashable {
     }
 
     @MainActor
-    func closeAxWindow() { die("Not implemented") }
+    func requestClose() async -> Bool { die("Not implemented") }
 
     public func hash(into hasher: inout Hasher) {
         hasher.combine(windowId)

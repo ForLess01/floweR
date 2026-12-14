@@ -7,6 +7,20 @@ import Testing
 struct ResizeCommandTest {
     init() { setUpWorkspacesForTests() }
 
+    @Test(arguments: ["resize width +10", "resize width -10", "resize width 0"])
+    func testImpossibleResizeLeavesWeightsUnchanged(command: String) async {
+        let container = Workspace.get(byName: name).rootTilingContainer
+        let window = TestWindow.new(id: 1, parent: container, adaptiveWeight: 4)
+        let sibling = TestWindow.new(id: 2, parent: container, adaptiveWeight: 5)
+        _ = window.focusWindow()
+
+        let result = await parseCommand(command).cmdOrDie.run(.defaultEnv, .emptyStdin)
+
+        #expect(result.exitCode.rawValue != 0)
+        #expect(window.hWeight == 4)
+        #expect(sibling.hWeight == 5)
+    }
+
     @Test func testParseCommand() {
         testParseSingleCommandSucc("resize smart +10", ResizeCmdArgs(rawArgs: [], dimension: .smart, units: .add(10)))
         testParseSingleCommandSucc("resize smart -10", ResizeCmdArgs(rawArgs: [], dimension: .smart, units: .subtract(10)))

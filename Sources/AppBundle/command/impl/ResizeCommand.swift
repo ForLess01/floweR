@@ -53,11 +53,19 @@ struct ResizeCommand: Command {
 
         let inhabitedSiblings = parent.inhabitedChildren.filter { $0 != node }
         guard let childDiff = diff.div(inhabitedSiblings.count) else { return .fail }
-        for sibling in inhabitedSiblings {
-            sibling.setWeight(parent.orientation, sibling.getWeight(parent.orientation) - childDiff)
+        let targetWeight = node.getWeight(orientation) + diff
+        let siblingWeights = inhabitedSiblings.map { $0.getWeight(orientation) - childDiff }
+        let minWeight: CGFloat = 1
+        guard targetWeight.isFinite, targetWeight >= minWeight,
+              siblingWeights.allSatisfy({ $0.isFinite && $0 >= minWeight })
+        else {
+            return .fail(io.err("Can't resize: every tile must keep a positive size"))
+        }
+        for (sibling, weight) in zip(inhabitedSiblings, siblingWeights) {
+            sibling.setWeight(orientation, weight)
         }
 
-        node.setWeight(orientation, node.getWeight(orientation) + diff)
+        node.setWeight(orientation, targetWeight)
         return .succ
     }
 }

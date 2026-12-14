@@ -10,23 +10,22 @@ struct CloseCommand: Command {
         guard let window = target.windowOrNil else {
             return .fail(io.err("Empty workspace"))
         }
+        if serverArgs.isReadOnly {
+            return .fail(io.err("Can't close windows in read-only mode"))
+        }
         // todo bug: getAxWindowsCount doesn't count for macos native fullscreen windows
         // Access ax directly. Not cool :(
         if await args.quitIfLastWindow.andAsync({ @MainActor @Sendable in (try? await window.macAppUnsafe.getAxWindowsCount(.nonCancellable)) == 1 }) {
             let app = window.macAppUnsafe
             if app.nsApp.terminate() {
-                for workspace in Workspace.all {
-                    for window in workspace.allLeafWindowsRecursive where window.app.pid == app.pid {
-                        (window as! MacWindow).garbageCollect(skipClosedWindowsCache: true)
-                    }
-                }
                 return .succ
             } else {
                 return .fail(io.err("Failed to quit '\(window.app.name ?? "Unknown app")'"))
             }
         } else {
-            window.closeAxWindow()
-            return .succ
+            return await window.requestClose()
+                ? .succ
+                : .fail(io.err("Failed to close window \(window.windowId)"))
         }
     }
 }

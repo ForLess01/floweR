@@ -5,6 +5,7 @@ import Common
 final class TestWindow: Window, CustomStringConvertible {
     private var _rect: Rect?
     var isMacosFullscreenForTest = false
+    var acceptsCloseRequest = true
 
     @MainActor
     private init(_ id: OpaqueWindowId, _ parent: NonLeafTreeNodeObject, _ adaptiveWeight: CGFloat, _ rect: Rect?) {
@@ -28,8 +29,10 @@ final class TestWindow: Window, CustomStringConvertible {
         TestApp.shared.focusedWindow = self
     }
 
-    override func closeAxWindow() {
+    override func requestClose() async -> Bool {
+        guard acceptsCloseRequest else { return false }
         unbindFromParent()
+        return true
     }
 
     override func getTitle(_ cm: CancellationMode) async throws -> String { description }

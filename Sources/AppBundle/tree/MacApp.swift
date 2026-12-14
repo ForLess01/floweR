@@ -110,16 +110,13 @@ final class MacApp: AbstractApp {
         return windowId
     }
 
-    func closeAndUnregisterAxWindow(_ windowId: OpaqueWindowId) {
-        if serverArgs.isReadOnly { return }
-        setFrameJobs.removeValue(forKey: windowId)?.cancel()
-        guard let nativeWindowId = nativeWindowId(of: windowId) else { return }
-        _ = withWindowAsync(windowId, .cancellable) { [windows] window, job in
-            guard let closeButton = window.getIndividual(Ax.closeButtonAttr).valueOrNil else { return }
-            if AXUIElementPerformAction(closeButton.cast, kAXPressAction as CFString) == .success {
-                windows.threadGuarded.removeValue(forKey: nativeWindowId)
-            }
-        }
+    func requestClose(_ windowId: OpaqueWindowId) async -> Bool {
+        // The app may prompt to save. The normal refresh removes the window after it actually closes.
+        (try? await withWindow(windowId, .cancellable) { window, job in
+            guard let closeButton = window.getIndividual(Ax.closeButtonAttr).valueOrNil else { return false }
+            try job.checkCancellation()
+            return AXUIElementPerformAction(closeButton.cast, kAXPressAction as CFString) == .success
+        }) == true
     }
 
     func getAxSize(_ windowId: OpaqueWindowId, _ cm: CancellationMode) async throws -> CGSize? {
@@ -178,18 +175,12 @@ final class MacApp: AbstractApp {
         }
     }
 
-    func setAxFrameForTermination(_ windowId: OpaqueWindowId, _ topLeft: Point?, _ size: CGSize?) {
+    func setAxFrameForTermination(_ windowId: OpaqueWindowId, _ topLeft: Point?, _ size: CGSize?, until deadline: DispatchTime) {
         setFrameJobs.removeValue(forKey: windowId)?.cancel()
-        let semaphore = DispatchSemaphore(value: 0)
-        let job = withWindowAsync(windowId, .nonCancellable) { [axApp] window, job in
+        let _: Void? = withWindowForTermination(windowId, until: deadline) { [axApp] window, job in
             try? disableAnimations(app: axApp.threadGuarded, job) {
                 try setFrame(window, topLeft, size, job)
             }
-            semaphore.signal()
-        }
-        switch job.isCancelled {
-            case true: return
-            case false: semaphore.wait()
         }
     }
 
@@ -205,14 +196,9 @@ final class MacApp: AbstractApp {
         }
     }
 
-    func getAxRectForTermination(_ windowId: OpaqueWindowId) -> Rect? {
-        let future = CompletableFuture<Rect?>()
-        let job = withWindowAsync(windowId, .nonCancellable) { window, _ in
-            future.complete(AppBundle::getAxRect(window: window))
-        }
-        return switch job.isCancelled {
-            case true: nil
-            case false: future.blockingGet()
+    func getAxRectForTermination(_ windowId: OpaqueWindowId, until deadline: DispatchTime) -> Rect? {
+        withWindowForTermination(windowId, until: deadline) { window, _ in
+            AppBundle::getAxRect(window: window)
         }
     }
 
@@ -448,6 +434,23 @@ final class MacApp: AbstractApp {
             guard let window = windows.threadGuarded[nativeWindowId] else { return }
             try? body(window.ax, job)
         } ?? .cancelled
+    }
+
+    private func withWindowForTermination<T: Sendable>(
+        _ windowId: OpaqueWindowId,
+        until deadline: DispatchTime,
+        _ body: @Sendable @escaping (AXUIElement, RunLoopJob) -> T?,
+    ) -> T? {
+        guard DispatchTime.now() < deadline, let nativeWindowId = nativeWindowId(of: windowId), let thread else { return nil }
+        let future = CompletableFuture<T?>()
+        thread.runInLoopAsync(job: RunLoopJob(.nonCancellable)) { [windows] job in
+            guard DispatchTime.now() < deadline, let window = windows.threadGuarded[nativeWindowId] else {
+                future.complete(nil)
+                return
+            }
+            future.complete(body(window.ax, job))
+        }
+        return future.blockingGet(until: deadline).flattenOptional()
     }
 }
 

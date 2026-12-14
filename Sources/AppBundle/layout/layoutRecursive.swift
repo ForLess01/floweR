@@ -44,9 +44,12 @@ extension TreeNode {
                         lastAppliedLayoutPhysicalRect = nil
                         window.layoutFullscreen(context)
                     } else {
-                        lastAppliedLayoutPhysicalRect = physicalRect
+                        // Large gaps or a smaller monitor can leave less than one point for a tile.
+                        let frameWidth = max(width, 1)
+                        let frameHeight = max(height, 1)
+                        lastAppliedLayoutPhysicalRect = Rect(topLeftX: point.x, topLeftY: point.y, width: frameWidth, height: frameHeight)
                         window.isFullscreen = false
-                        window.setAxFrame(point, CGSize(width: width, height: height))
+                        window.setAxFrame(point, CGSize(width: frameWidth, height: frameHeight))
                     }
                 }
             case .tilingContainer(let container):

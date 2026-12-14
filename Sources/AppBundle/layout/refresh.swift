@@ -106,6 +106,7 @@ enum RunSessionGuard: Sendable {
 
 @MainActor
 func refreshModel_nonCancellable() async {
+    gcMonitors()
     if refreshSessionEvent?.isFocusFollowsMouse == true {
         await checkOnFocusChangedCallbacks_nonCancellable()
     } else {
@@ -127,7 +128,7 @@ private func refresh() async throws {
     for window in MacWindow.allWindows {
         if !aliveWindowIds.contains(window.windowId) && !timedOutApps.contains(window.macApp) {
             window.lifeStatus = .dead
-            window.garbageCollect(skipClosedWindowsCache: false)
+            window.garbageCollect()
         }
     }
     for (app, windows) in mapping {

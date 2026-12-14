@@ -84,14 +84,12 @@ final class MacWindow: Window {
         macApp.setNativeMinimized(windowId, value)
     }
 
-    // skipClosedWindowsCache is an optimization when it's definitely not necessary to cache closed window.
-    //                        If you are unsure, it's better to pass `false`
     @MainActor
-    func garbageCollect(skipClosedWindowsCache: Bool) {
+    func garbageCollect() {
         if MacWindow.allWindowsMap.removeValue(forKey: windowId) == nil {
             return
         }
-        if !skipClosedWindowsCache { cacheClosedWindowIfNeeded() }
+        cacheClosedWindowIfNeeded()
         let parent = unbindFromParent().parent
         let deadWindowWorkspace = parent.nodeWorkspace
         let focus = globalFocus
@@ -130,9 +128,8 @@ final class MacWindow: Window {
         macApp.nativeFocus(windowId)
     }
 
-    override func closeAxWindow() {
-        garbageCollect(skipClosedWindowsCache: true)
-        macApp.closeAndUnregisterAxWindow(windowId)
+    override func requestClose() async -> Bool {
+        await macApp.requestClose(windowId)
     }
 
     // todo it's part of the window layout and should be moved to layoutRecursive.swift

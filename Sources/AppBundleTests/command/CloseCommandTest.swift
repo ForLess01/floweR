@@ -7,6 +7,18 @@ import Testing
 struct CloseCommandTest {
     init() { setUpWorkspacesForTests() }
 
+    @Test func testRejectedCloseLeavesWindowInItsContainer() async {
+        let workspace = Workspace.get(byName: name)
+        let container = workspace.rootTilingContainer
+        let window = TestWindow.new(id: 1, parent: container)
+        window.acceptsCloseRequest = false
+
+        let result = await parseCommand("close --window-id 1").cmdOrDie.run(.defaultEnv, .emptyStdin)
+
+        #expect(result.exitCode.rawValue != 0)
+        #expect(window.parent === container)
+    }
+
     @Test func testSimple() async {
         Workspace.get(byName: name).rootTilingContainer.apply {
             _ = TestWindow.new(id: 1, parent: $0).focusWindow()

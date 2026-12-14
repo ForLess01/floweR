@@ -10,8 +10,8 @@ final class CompletableFuture<T>: Sendable {
         semaphore.signal()
     }
 
-    func blockingGet() -> T {
-        semaphore.wait()
+    func blockingGet(until deadline: DispatchTime) -> T? {
+        guard semaphore.wait(timeout: deadline) == .success else { return nil }
         return unsafe value.orDie("semaphore should have been signaled")
     }
 }
