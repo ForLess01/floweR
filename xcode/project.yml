@@ -39,9 +39,11 @@ targets:
     settings:
       configs:
         Debug:
+          INFOPLIST_KEY_CFBundleDisplayName: RSpace-Debug
           PRODUCT_NAME: AeroSpace-Debug
           PRODUCT_BUNDLE_IDENTIFIER: bobko.aerospace.debug
         Release:
+          INFOPLIST_KEY_CFBundleDisplayName: RSpace
           PRODUCT_NAME: AeroSpace
           PRODUCT_BUNDLE_IDENTIFIER: bobko.aerospace
           SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
