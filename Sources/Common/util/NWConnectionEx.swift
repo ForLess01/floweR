@@ -63,8 +63,14 @@ extension NWConnection {
         while data.count < size {
             let remaining = size - data.count
             let chunk: Result<Data, NWError> = await withCheckedContinuation { cont in
-                receive(minimumIncompleteLength: remaining, maximumLength: remaining) { data, context, isComplete, error in
-                    cont.resume(returning: error.map(Result.failure) ?? Result.success(data ?? Data()))
+                receive(minimumIncompleteLength: remaining, maximumLength: remaining) { data, _, isComplete, error in
+                    if let error {
+                        cont.resume(returning: .failure(error))
+                    } else if let data, !data.isEmpty, !isComplete || data.count == remaining {
+                        cont.resume(returning: .success(data))
+                    } else {
+                        cont.resume(returning: .failure(.posix(.ENODATA)))
+                    }
                 }
             }
             switch chunk {
@@ -79,8 +85,8 @@ extension NWConnection {
     public func readTillError() async {
         while true {
             let isError = await withCheckedContinuation { cont in
-                receive(minimumIncompleteLength: 1, maximumLength: Int.max) { data, context, isComplete, error in
-                    cont.resume(returning: error != nil || data == nil || data?.count == 0)
+                receive(minimumIncompleteLength: 1, maximumLength: Int.max) { data, _, isComplete, error in
+                    cont.resume(returning: isComplete || error != nil || data == nil || data?.count == 0)
                 }
             }
             if isError { return }
