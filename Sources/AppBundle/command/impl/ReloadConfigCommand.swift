@@ -26,6 +26,7 @@ struct ReloadConfigResult {
 @MainActor func reloadConfig_nonCancellable(
     args: ReloadConfigCmdArgs = ReloadConfigCmdArgs(rawArgs: []),
     forceConfigUrl: URL? = nil,
+    allowPartialConfig: Bool = true,
 ) async -> ReloadConfigResult {
     let result = readConfig(forceConfigUrl: forceConfigUrl)
     let parseResult = result.parseConfigResult
@@ -48,12 +49,13 @@ struct ReloadConfigResult {
                 MessageModel.shared.message = nil
         }
     }
-    if parseResult.allowReloadConfig && !args.dryRun {
+    if parseResult.allowReloadConfig && (allowPartialConfig || parseResult.errors.isEmpty) && !args.dryRun {
         TrayMenuModel.shared.lastReloadConfigContainedWarnings = containsWarnings
         resetHotKeys()
         config = parseResult.config
         configUrl = result.configUrl
-        await activateMode_nonCancellable(activeMode)
+        let mode = activeMode.map { config.modes[$0] == nil ? mainModeId : $0 }
+        await activateMode_nonCancellable(mode)
         syncStartAtLogin()
         syncFocusFollowsMouse(config)
         syncConfigFileWatcher()
