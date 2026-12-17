@@ -106,14 +106,8 @@ final class WindowWorkflow {
                     guard candidates == managedWindows() else {
                         return .fail(io.err("Open windows changed while applying the scene. Try again."))
                     }
-                    let savedGroups = Dictionary(grouping: scene.identities.keys) { scene.identities[$0] }
-                    let liveGroups = Dictionary(grouping: currentIdentities.keys) { currentIdentities[$0] }
-                    var matches: [OpaqueWindowId: Window] = [:]
-                    for (identity, savedIds) in savedGroups {
-                        if let savedId = savedIds.singleOrNil(), let liveId = liveGroups[identity]?.singleOrNil() {
-                            matches[savedId] = candidates[liveId]
-                        }
-                    }
+                    let matches = matchWindowsByIdentity(saved: scene.identities, live: currentIdentities)
+                        .compactMapValues { candidates[$0] }
                     guard !matches.isEmpty else { return .fail(io.err("No open windows uniquely match scene '\(name)'")) }
                     finishMouseChange()
                     let checkpoint = Checkpoint()
@@ -227,12 +221,12 @@ private struct WorkScene: Codable {
     let identities: [OpaqueWindowId: SceneWindowIdentity]
 }
 
-private struct SceneWindowIdentity: Codable, Hashable {
+struct SceneWindowIdentity: Codable, Hashable {
     let app: String
     let title: String
 }
 
-@MainActor private func managedWindows() -> [OpaqueWindowId: Window] {
+@MainActor func managedWindows() -> [OpaqueWindowId: Window] {
     Dictionary(uniqueKeysWithValues: Workspace.all.flatMap { workspace in
         (workspace.rootTilingContainer.allLeafWindowsRecursive + workspace.existingFloatingWindows)
             .filter { $0.lifeStatus != .dead }
@@ -240,7 +234,7 @@ private struct SceneWindowIdentity: Codable, Hashable {
     })
 }
 
-@MainActor private func windowIdentities(_ windows: [OpaqueWindowId: Window]) async -> [OpaqueWindowId: SceneWindowIdentity] {
+@MainActor func windowIdentities(_ windows: [OpaqueWindowId: Window]) async -> [OpaqueWindowId: SceneWindowIdentity] {
     let identities = try? await windows.mapConcurrentlyOnMain(.nonCancellable) { id, window -> (OpaqueWindowId, SceneWindowIdentity)? in
         guard let app = window.app.rawAppBundleId ?? window.app.execPath,
               let title = try? await window.getTitle(.nonCancellable)
@@ -248,4 +242,21 @@ private struct SceneWindowIdentity: Codable, Hashable {
         return (id, SceneWindowIdentity(app: app, title: title))
     }
     return Dictionary(uniqueKeysWithValues: (identities ?? []).compactMap { $0 })
+}
+
+/// Pairs saved window ids with live window ids that have the same app and title.
+/// Identities shared by several windows on either side are ambiguous and stay unmatched.
+func matchWindowsByIdentity(
+    saved: [OpaqueWindowId: SceneWindowIdentity],
+    live: [OpaqueWindowId: SceneWindowIdentity],
+) -> [OpaqueWindowId: OpaqueWindowId] {
+    let savedGroups = Dictionary(grouping: saved.keys) { saved[$0] }
+    let liveGroups = Dictionary(grouping: live.keys) { live[$0] }
+    var matches: [OpaqueWindowId: OpaqueWindowId] = [:]
+    for (identity, savedIds) in savedGroups {
+        if let savedId = savedIds.singleOrNil(), let liveId = liveGroups[identity]?.singleOrNil() {
+            matches[savedId] = liveId
+        }
+    }
+    return matches
 }

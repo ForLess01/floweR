@@ -37,7 +37,10 @@ import Foundation
             layoutWorkspaces: false,
         )
         try await runLightSession(.startup, .forceRun) {
-            smartLayoutAtStartup()
+            // Put windows back where they were before RSpace restarted. Lay out from scratch only when nothing was restored.
+            if !(await windowSession.restore()) {
+                arrangeStartupLayout(globalFocus.workspace)
+            }
             _ = await config.afterStartupCommand.run(.defaultEnv, .emptyStdin)
         }
     }
@@ -52,16 +55,6 @@ import Foundation
         \(result.stdout)
         """
     check(result.isOk, msg)
-}
-
-@MainActor
-private func smartLayoutAtStartup() {
-    let workspace = globalFocus.workspace
-    let root = workspace.rootTilingContainer
-    switch root.children.count <= 3 {
-        case true: root.layout = .tiles
-        case false: root.layout = .accordion
-    }
 }
 
 var isStartup: Bool { refreshSessionEvent?.isStartup == true }

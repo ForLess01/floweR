@@ -360,6 +360,20 @@ RSpace notices when a window stays bigger than its tile, remembers that size, an
 Your tile sizes are kept: when the window closes or moves away, the tiles return to their previous proportions.
 If the minimum sizes of all the windows don't fit on the monitor, the windows can still overlap.
 
+[#restoring-after-restart]
+=== Restoring windows after a restart
+
+RSpace saves your window arrangement shortly after every change: which workspace each window is on, the layouts, the tile sizes, and which windows float.
+When RSpace starts again, it puts every window that is still open back where it was.
+
+* While the Mac hasn't restarted, windows are recognized by their macOS window id, which stays the same as long as the app keeps the window open.
+* After the Mac restarts, macOS reuses window ids, so windows are recognized by their app and exact title instead.
+Windows with a changed title or a title shared with another window of the same app are not restored.
+* Windows that closed in the meantime are skipped. New windows are placed as usual.
+
+When there is nothing to restore, RSpace arranges the focused workspace from scratch.
+Up to three windows share one row. More windows go into a grid (four windows make a 2×2 grid), so they don't overlap.
+
 [#normalization]
 === Normalization
 

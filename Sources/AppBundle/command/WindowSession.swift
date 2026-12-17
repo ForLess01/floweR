@@ -1,0 +1,138 @@
+import Common
+import Foundation
+
+@MainActor var windowSession = WindowSession()
+
+/// Remembers the window arrangement across RSpace restarts.
+///
+/// The session is saved shortly after every layout change and restored once at startup,
+/// before the startup layout runs. Windows are matched by their macOS window id while the
+/// Mac hasn't rebooted, because the id stays the same as long as the app keeps the window open.
+/// After a reboot macOS reuses window ids, so only app and title are trusted.
+@MainActor
+final class WindowSession {
+    private let storageKey = "rspace.session.v1"
+    private let saveDelay: Duration = .seconds(1)
+
+    private var isRestoreDone = false
+    private var saveTask: Task<(), Never>?
+    private var lastSavedLayout: [String: WorkspaceLayout]?
+
+    /// Storage used by unit tests instead of the app preferences
+    private(set) var testStore: Data?
+    var bootDateForTests: Date?
+
+    init(testStore: Data? = nil) {
+        self.testStore = testStore
+    }
+
+    /// Restores the saved arrangement. Returns true when at least one window was put back.
+    /// Saving stays disabled until this runs, so the fresh startup layout can't overwrite the previous session.
+    func restore() async -> Bool {
+        defer { isRestoreDone = true }
+        guard let session = load() else { return false }
+        let live = managedWindows()
+        var matches: [OpaqueWindowId: Window] = [:]
+        if session.savedAt > bootDate && !config.experimentalNativeTabs {
+            for (id, app) in session.apps {
+                if let window = live[id], appKey(window) == app { matches[id] = window }
+            }
+        }
+        let matchedLiveIds = Set(matches.values.map(\.windowId))
+        let unmatchedSaved = session.identities.filter { matches[$0.key] == nil }
+        let unmatchedLive = live.filter { !matchedLiveIds.contains($0.key) }
+        if !unmatchedSaved.isEmpty && !unmatchedLive.isEmpty {
+            let liveIdentities = await windowIdentities(unmatchedLive)
+            // Windows may close while titles are read
+            let stillLive = managedWindows()
+            for (savedId, liveId) in matchWindowsByIdentity(saved: unmatchedSaved, live: liveIdentities) {
+                if let window = stillLive[liveId] { matches[savedId] = window }
+            }
+        }
+        matches = matches.filter { $0.value.isBound && $0.value.lifeStatus != .dead }
+        guard !matches.isEmpty else { return false }
+        session.layout.restore(matches)
+        return true
+    }
+
+    /// Saves the current arrangement after a short delay, so a burst of changes is written once
+    func scheduleSave() {
+        guard isRestoreDone, !isUnitTest else { return }
+        saveTask?.cancel()
+        saveTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: self?.saveDelay ?? .seconds(1))
+            guard let self, !Task.isCancelled else { return }
+            await self.save()
+        }
+    }
+
+    func save() async {
+        guard isRestoreDone else { return }
+        let layout = WorkflowLayout()
+        guard layout.workspaces != lastSavedLayout else { return }
+        let windows = managedWindows()
+        let identities = await windowIdentities(windows)
+        // The layout changed while reading titles. The next scheduled save will catch up.
+        guard !Task.isCancelled, layout.workspaces == WorkflowLayout().workspaces else { return }
+        let session = SavedSession(
+            layout: layout,
+            apps: windows.compactMapValues(appKey),
+            identities: identities,
+            savedAt: Date(),
+        )
+        guard let data = try? JSONEncoder().encode(session) else { return }
+        if isUnitTest {
+            testStore = data
+        } else {
+            UserDefaults.standard.set(data, forKey: storageKey)
+        }
+        lastSavedLayout = layout.workspaces
+    }
+
+    private func load() -> SavedSession? {
+        let data = isUnitTest ? testStore : UserDefaults.standard.data(forKey: storageKey)
+        return data.flatMap { try? JSONDecoder().decode(SavedSession.self, from: $0) }
+    }
+
+    private var bootDate: Date {
+        bootDateForTests ?? Date(timeIntervalSinceNow: -ProcessInfo.processInfo.systemUptime)
+    }
+}
+
+private struct SavedSession: Codable {
+    let layout: WorkflowLayout
+    /// App of each window, so a reused window id can't put another app's window in its place
+    let apps: [OpaqueWindowId: String]
+    let identities: [OpaqueWindowId: SceneWindowIdentity]
+    let savedAt: Date
+}
+
+@MainActor private func appKey(_ window: Window) -> String? {
+    window.app.rawAppBundleId ?? window.app.execPath
+}
+
+/// Lays out the focused workspace when RSpace starts without a saved session.
+/// Up to three windows share one row. More windows go into a grid, so they don't overlap
+/// like they would in an accordion and don't shrink into narrow columns.
+@MainActor
+func arrangeStartupLayout(_ workspace: Workspace) {
+    let root = workspace.rootTilingContainer
+    root.layout = .tiles
+    let nodes = root.children
+    guard nodes.count > 3 else { return }
+    let columns = Int(Double(nodes.count).squareRoot().rounded(.up))
+    let rows = Int((Double(nodes.count) / Double(columns)).rounded(.up))
+    for node in nodes {
+        node.unbindFromParent()
+    }
+    for column in stride(from: 0, to: nodes.count, by: rows).map({ Array(nodes[$0 ..< min($0 + rows, nodes.count)]) }) {
+        if let single = column.singleOrNil() {
+            single.bind(to: root, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
+            continue
+        }
+        let container = TilingContainer(parent: root, adaptiveWeight: WEIGHT_AUTO, root.orientation.opposite, .tiles, index: INDEX_BIND_LAST)
+        for node in column {
+            node.bind(to: container, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
+        }
+    }
+}
