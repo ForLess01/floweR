@@ -49,7 +49,9 @@ extension TreeNode {
                         let frameHeight = max(height, 1)
                         lastAppliedLayoutPhysicalRect = Rect(topLeftX: point.x, topLeftY: point.y, width: frameWidth, height: frameHeight)
                         window.isFullscreen = false
-                        window.setAxFrame(point, CGSize(width: frameWidth, height: frameHeight))
+                        let frameSize = CGSize(width: frameWidth, height: frameHeight)
+                        window.setAxFrame(point, frameSize)
+                        window.verifyTileFitIfNeeded(frameSize)
                     }
                 }
             case .tilingContainer(let container):
@@ -127,29 +129,42 @@ extension TilingContainer {
             .div(inhabitedChildren.count) else { return }
 
         let lastIndex = inhabitedChildren.indices.last
-        for (i, child) in inhabitedChildren.enumerated() {
+        let rawGap = context.resolvedGaps.inner.get(orientation).toDouble()
+        // Gaps. Consider 4 cases:
+        // 1. Multiple children. Layout first child
+        // 2. Multiple children. Layout last child
+        // 3. Multiple children. Layout child in the middle
+        // 4. Single child
+        let gaps = inhabitedChildren.indices.map { i in rawGap - (i == 0 ? rawGap / 2 : 0) - (i == lastIndex ? rawGap / 2 : 0) }
+        for child in inhabitedChildren {
             child.setWeight(orientation, child.getWeight(orientation) + delta)
-            let rawGap = context.resolvedGaps.inner.get(orientation).toDouble()
-            // Gaps. Consider 4 cases:
-            // 1. Multiple children. Layout first child
-            // 2. Multiple children. Layout last child
-            // 3. Multiple children. Layout child in the middle
-            // 4. Single child   let rawGap = gaps.inner.get(orientation).toDouble()
-            let gap = rawGap - (i == 0 ? rawGap / 2 : 0) - (i == lastIndex ? rawGap / 2 : 0)
+        }
+        // Tiles get at least the minimum size of their windows, so apps that refuse to shrink don't overlap
+        // their neighbours. Only the sizes change, the stored weights stay as the user left them.
+        let sizes = fitTileSizes(
+            weights: inhabitedChildren.map { $0.getWeight(orientation) },
+            minimums: inhabitedChildren.enumerated().map { i, child in
+                let minimum = child.minTileLength(orientation, innerGap: rawGap, accordionPadding: CGFloat(config.accordionPadding))
+                return minimum > 0 ? minimum + gaps[i] : 0
+            },
+            total: orientation == .h ? width : height,
+        )
+        for (i, child) in inhabitedChildren.enumerated() {
+            let size = sizes[i]
             try await child.layoutRecursive(
                 i == 0 ? point : point.addingOffset(orientation, rawGap / 2),
-                width: orientation == .h ? child.hWeight - gap : width,
-                height: orientation == .v ? child.vWeight - gap : height,
+                width: orientation == .h ? size - gaps[i] : width,
+                height: orientation == .v ? size - gaps[i] : height,
                 virtual: Rect(
                     topLeftX: virtualPoint.x,
                     topLeftY: virtualPoint.y,
-                    width: orientation == .h ? child.hWeight : width,
-                    height: orientation == .v ? child.vWeight : height,
+                    width: orientation == .h ? size : width,
+                    height: orientation == .v ? size : height,
                 ),
                 context,
             )
-            virtualPoint = orientation == .h ? virtualPoint.addingXOffset(child.hWeight) : virtualPoint.addingYOffset(child.vWeight)
-            point = orientation == .h ? point.addingXOffset(child.hWeight) : point.addingYOffset(child.vWeight)
+            virtualPoint = orientation == .h ? virtualPoint.addingXOffset(size) : virtualPoint.addingYOffset(size)
+            point = orientation == .h ? point.addingXOffset(size) : point.addingYOffset(size)
         }
     }
 

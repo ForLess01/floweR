@@ -21,6 +21,7 @@ extension AxUiElementMock {
     func isDialogHeuristic(
         _ id: KnownBundleId?,
         _ windowLevel: MacOsWindowLevel?,
+        floatWithoutFullscreenButton: Bool = true,
     ) -> ResOrTimeout<Bool> {
         // Note: a lot of windows don't have title on startup. So please don't rely on the title
 
@@ -64,6 +65,8 @@ extension AxUiElementMock {
                     .and { isButtonEnabled(Ax.closeButtonAttr) }
             }
         }
+        // `float-windows-without-fullscreen-button = false` keeps such windows tiled, so they can't overlap other windows
+        if !floatWithoutFullscreenButton { return .succ(false) }
         // Heuristic: float windows without fullscreen button (such windows are not designed to be big)
         // - IntelliJ various dialogs (Rebase..., Edit commit message, Settings, Project structure)
         // - Finder copy file dialog
@@ -232,10 +235,11 @@ extension AxUiElementMock {
         _ id: KnownBundleId?,
         _ activationPolicy: NSApplication.ActivationPolicy,
         _ windowLevel: MacOsWindowLevel?,
+        floatWithoutFullscreenButton: Bool = true,
     ) -> ResOrTimeout<AxUiElementWindowType> {
         isWindowHeuristic(axApp: axApp, id, activationPolicy, windowLevel).flatMap { isWindow in
             isWindow
-                ? isDialogHeuristic(id, windowLevel).map { $0 ? .dialog : .window }
+                ? isDialogHeuristic(id, windowLevel, floatWithoutFullscreenButton: floatWithoutFullscreenButton).map { $0 ? .dialog : .window }
                 : .succ(.popup)
         }
     }

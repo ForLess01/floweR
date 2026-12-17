@@ -351,6 +351,15 @@ While in a `v_accordion`, you can navigate the windows using the `focus (up|down
 
 Accordion padding is configurable via `accordion-padding` option.
 
+[#minimum-window-sizes]
+==== Minimum window sizes
+
+Some apps refuse to shrink below their own minimum size.
+In a `tiles` layout, such a window would overflow its tile and overlap its neighbours.
+RSpace notices when a window stays bigger than its tile, remembers that size, and lays the tiles out again so that the window gets the room it needs, taking the space from the other tiles.
+Your tile sizes are kept: when the window closes or moves away, the tiles return to their previous proportions.
+If the minimum sizes of all the windows don't fit on the monitor, the windows can still overlap.
+
 [#normalization]
 === Normalization
 
@@ -792,6 +801,10 @@ AeroSpace uses the API to gently ask windows whether they are dialogs, but AeroS
 For example, windows without a fullscreen button (NB! fullscreen button and maximize button are different buttons) are generally considered dialogs, excluding terminal apps (WezTerm, Alacritty, iTerm2, etc.).
 
 Windows that are recognized as dialogs are floated by default.
+
+To tile windows that are floated only because they have no fullscreen button, add `float-windows-without-fullscreen-button = false` to your config.
+Windows that report themselves as dialogs (file pickers, alerts) and the app-specific rules still float.
+The option applies to windows detected after the config is loaded.
 
 If you find that some windows are not handled properly, you're welcome to create a PR that improves the heuristic.
 It's fine to hardcode special handling for popular applications, AeroSpace already does it.

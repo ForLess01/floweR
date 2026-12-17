@@ -52,6 +52,17 @@ final class TestWindow: Window, CustomStringConvertible {
         _rect
     }
 
+    /// Simulates apps that refuse to shrink below a minimum size
+    var minSizeForTest: CGSize = .zero
+
+    override func setAxFrame(_ topLeft: Point?, _ size: CGSize?) {
+        let current = _rect ?? Rect(topLeftX: 0, topLeftY: 0, width: 0, height: 0)
+        let point = topLeft ?? current.topLeftCorner
+        let width = max(size?.width ?? current.width, minSizeForTest.width)
+        let height = max(size?.height ?? current.height, minSizeForTest.height)
+        _rect = Rect(topLeftX: point.x, topLeftY: point.y, width: width, height: height)
+    }
+
     @MainActor override func getAxSize(_ cm: CancellationMode) async throws -> CGSize? {
         _rect.map { CGSize(width: $0.width, height: $0.height) }
     }

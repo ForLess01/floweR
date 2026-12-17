@@ -208,9 +208,20 @@ final class MacApp: AbstractApp {
         } ?? .succ(false)
     }
 
-    func getAxUiElementWindowType(_ windowId: OpaqueWindowId, _ windowLevel: MacOsWindowLevel?, _ cm: CancellationMode) async throws -> ResOrTimeout<AxUiElementWindowType> {
+    func getAxUiElementWindowType(
+        _ windowId: OpaqueWindowId,
+        _ windowLevel: MacOsWindowLevel?,
+        floatWithoutFullscreenButton: Bool,
+        _ cm: CancellationMode,
+    ) async throws -> ResOrTimeout<AxUiElementWindowType> {
         return try await withWindow(windowId, cm) { [nsApp, axApp, appId] window, job in
-            window.getWindowType(axApp: axApp.threadGuarded, appId, nsApp.activationPolicy, windowLevel)
+            window.getWindowType(
+                axApp: axApp.threadGuarded,
+                appId,
+                nsApp.activationPolicy,
+                windowLevel,
+                floatWithoutFullscreenButton: floatWithoutFullscreenButton,
+            )
         } ?? .succ(.window)
     }
 

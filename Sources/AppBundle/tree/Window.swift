@@ -9,6 +9,10 @@ open class Window: TreeNode, Hashable {
     var noOuterGapsInFullscreen: Bool = false
     var layoutReason: LayoutReason = .standard
     var lifeStatus: WindowLifeStatus = .alive
+    /// Smallest tile size the app accepted, learned by observing it refuse smaller frames. See tileMinimumSize.swift
+    var minTileSize: CGSize = .zero
+    var lastRequestedTileSize: CGSize? = nil
+    var tileFitTask: Task<(), Never>? = nil
 
     @MainActor
     init(id: OpaqueWindowId, _ app: any AbstractApp, lastFloatingSize: CGSize?, parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) {

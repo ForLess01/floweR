@@ -234,7 +234,12 @@ extension Window {
 @MainActor
 private func unbindAndGetBindingDataForNewWindow(_ windowId: OpaqueWindowId, _ macApp: MacApp, _ workspace: Workspace, window: Window?, _ cm: CancellationMode) async throws -> ResOrTimeout<BindingData> {
     let windowLevel = try await macApp.getWindowLevel(windowId, cm)
-    return try await macApp.getAxUiElementWindowType(windowId, windowLevel, cm).map { windowType in
+    return try await macApp.getAxUiElementWindowType(
+        windowId,
+        windowLevel,
+        floatWithoutFullscreenButton: config.floatWindowsWithoutFullscreenButton,
+        cm,
+    ).map { windowType in
         switch windowType {
             case .popup: BindingData(parent: macosPopupWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
             case .dialog: BindingData(parent: workspace.floatingWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
