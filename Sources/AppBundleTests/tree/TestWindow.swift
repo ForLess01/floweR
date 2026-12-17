@@ -48,8 +48,13 @@ final class TestWindow: Window, CustomStringConvertible {
         return true
     }
 
+    /// Sizes returned by the next getAxRect calls, to simulate apps that apply a frame late
+    var axSizeReadsForTest: [CGSize] = []
+
     @MainActor override func getAxRect(_ cm: CancellationMode) async throws -> Rect? { // todo change to not Optional
-        _rect
+        guard let rect = _rect, !axSizeReadsForTest.isEmpty else { return _rect }
+        let size = axSizeReadsForTest.removeFirst()
+        return Rect(topLeftX: rect.topLeftX, topLeftY: rect.topLeftY, width: size.width, height: size.height)
     }
 
     /// Simulates apps that refuse to shrink below a minimum size

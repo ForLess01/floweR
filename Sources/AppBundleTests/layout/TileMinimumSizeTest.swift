@@ -76,6 +76,19 @@ struct TileMinimumSizeTest {
         assertEquals(window2.hWeight, 960)
     }
 
+    @Test func slowAppThatShrinksLaterTeachesNoMinimum() async throws {
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
+        try await workspace.layoutWorkspace()
+
+        // First read still shows the old size, the confirmation read shows the tile size
+        window.axSizeReadsForTest = [CGSize(width: 1400, height: 1079), CGSize(width: 960, height: 1079)]
+        await window.checkTileFit(CGSize(width: 960, height: 1079))
+        assertEquals(window.minTileSize, .zero)
+        assertEquals(window.axSizeReadsForTest, [])
+    }
+
     @Test func nestedContainerReservesMinimumOfItsWindows() async throws {
         let workspace = Workspace.get(byName: name)
         var window1: TestWindow!

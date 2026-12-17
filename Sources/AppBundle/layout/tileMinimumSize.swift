@@ -10,6 +10,8 @@ import Common
 private let tileSizeTolerance: CGFloat = 2
 /// Time for asynchronous apps (Electron, etc.) to apply the requested size before it's read back
 private let tileFitCheckDelay: Duration = .milliseconds(300)
+/// Second look before learning a new minimum, for apps that are slow to apply a smaller size
+private let tileFitConfirmDelay: Duration = .milliseconds(700)
 
 /// Distributes `total` among tiles in proportion to `weights`, but never below `minimums`.
 /// Tiles that would end up below their minimum get exactly their minimum, and the rest is shared by the others.
@@ -83,12 +85,26 @@ extension Window {
 
     @MainActor
     func checkTileFit(_ requested: CGSize) async {
-        guard isStillTiledAt(requested), let rect = try? await getAxRect(.cancellable) else { return }
-        // The layout may have changed while reading the window size
-        guard isStillTiledAt(requested) else { return }
-        if learnMinTileSize(requested: requested, actual: CGSize(width: rect.width, height: rect.height)) && !isUnitTest {
+        guard var actual = await readTiledSize(requested) else { return }
+        if overflows(actual, requested) {
+            // Slow apps may still be shrinking. Confirm before trusting a new minimum,
+            // otherwise the window's old size could be learned as its minimum for good.
+            if !isUnitTest { try? await Task.sleep(for: tileFitConfirmDelay) }
+            guard !Task.isCancelled, let confirmed = await readTiledSize(requested) else { return }
+            actual = confirmed
+        }
+        if learnMinTileSize(requested: requested, actual: actual) && !isUnitTest {
             scheduleCancellableCompleteRefreshSession(.windowMinimumSize)
         }
+    }
+
+    /// Reads the window's size, or nil when the window is no longer tiled at `requested`
+    @MainActor
+    private func readTiledSize(_ requested: CGSize) async -> CGSize? {
+        guard isStillTiledAt(requested), let rect = try? await getAxRect(.cancellable) else { return nil }
+        // The layout may have changed while reading the window size
+        guard isStillTiledAt(requested) else { return nil }
+        return CGSize(width: rect.width, height: rect.height)
     }
 
     @MainActor
@@ -96,6 +112,10 @@ extension Window {
         isBound && lifeStatus != .dead && parent is TilingContainer && !isFullscreen &&
             windowId != currentlyManipulatedWithMouseWindowId && lastRequestedTileSize == requested
     }
+}
+
+private func overflows(_ actual: CGSize, _ requested: CGSize) -> Bool {
+    actual.width > requested.width + tileSizeTolerance || actual.height > requested.height + tileSizeTolerance
 }
 
 private func learnedMinimum(_ current: CGFloat, requested: CGFloat, actual: CGFloat) -> CGFloat {
