@@ -95,8 +95,18 @@ final class WindowSession {
     }
 
     private var bootDate: Date {
-        bootDateForTests ?? Date(timeIntervalSinceNow: -ProcessInfo.processInfo.systemUptime)
+        bootDateForTests ?? systemBootDate() ?? .distantFuture
     }
+}
+
+/// When the Mac last started. `ProcessInfo.systemUptime` can't be used: it doesn't count sleep,
+/// so the date it gives moves forward after every sleep. Nil when the kernel can't tell,
+/// and then window ids aren't trusted.
+func systemBootDate() -> Date? {
+    var bootTime = timeval()
+    var size = MemoryLayout<timeval>.size
+    guard unsafe sysctlbyname("kern.boottime", &bootTime, &size, nil, 0) == 0, bootTime.tv_sec > 0 else { return nil }
+    return Date(timeIntervalSince1970: TimeInterval(bootTime.tv_sec) + TimeInterval(bootTime.tv_usec) / 1_000_000)
 }
 
 private struct SavedSession: Codable {

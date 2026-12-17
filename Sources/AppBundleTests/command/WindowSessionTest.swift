@@ -68,6 +68,13 @@ struct WindowSessionTest {
         assertEquals(b.layoutDescription, .workspace([.h_tiles([.window(11)])]))
     }
 
+    @Test func bootDateIsTheRealStartOfTheMac() throws {
+        let bootDate = try #require(systemBootDate())
+        // Unlike now - systemUptime, the boot date doesn't move after the Mac sleeps
+        assertTrue(bootDate <= Date(timeIntervalSinceNow: -ProcessInfo.processInfo.systemUptime + 1))
+        assertTrue(bootDate > Date(timeIntervalSince1970: 0))
+    }
+
     @Test func restoreWithoutSavedSessionChangesNothing() async {
         let a = Workspace.get(byName: "a")
         TestWindow.new(id: 1, parent: a.rootTilingContainer)
