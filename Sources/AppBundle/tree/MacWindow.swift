@@ -132,6 +132,10 @@ final class MacWindow: Window {
         await macApp.requestClose(windowId)
     }
 
+    override func requestNativeMinimized(_ value: Bool) async -> Bool {
+        await macApp.requestNativeMinimized(windowId, value)
+    }
+
     // todo it's part of the window layout and should be moved to layoutRecursive.swift
     @MainActor
     func hideInCorner(_ corner: OptimalHideCorner) async throws {
@@ -256,6 +260,13 @@ private func unbindAndGetBindingDataForNewTilingWindow(_ workspace: Workspace, w
 
 @MainActor
 func runOnWindowDetected(ifConventional window: Window) async {
+    await WindowWorkflow.$recordsUndo.withValue(false) {
+        await runOnWindowDetectedWithoutUndo(window)
+    }
+}
+
+@MainActor
+private func runOnWindowDetectedWithoutUndo(_ window: Window) async {
     switch window.windowParentCases {
         case .tilingContainer, .floatingWindowsContainer, .macosMinimizedWindowsContainer,
              .macosFullscreenWindowsContainer, .macosHiddenAppsWindowsContainer:

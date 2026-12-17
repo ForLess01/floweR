@@ -18,6 +18,8 @@ extension CmdArgs {
                 command = ConfigCommand(args: self as! ConfigCmdArgs)
             case .debugWindows:
                 command = DebugWindowsCommand(args: self as! DebugWindowsCmdArgs)
+            case .drawer:
+                command = DrawerCommand(args: self as! DrawerCmdArgs)
             case .echo:
                 command = EchoCommand(args: self as! EchoCmdArgs)
             case .enable:
@@ -74,6 +76,8 @@ extension CmdArgs {
                 command = ResizeCommand(args: self as! ResizeCmdArgs)
             case .runCallback:
                 command = RunCallbackCommand(args: self as! RunCallbackCmdArgs)
+            case .scene:
+                command = SceneCommand(args: self as! SceneCmdArgs)
             case .split:
                 command = SplitCommand(args: self as! SplitCmdArgs)
             case .subscribe:
@@ -88,6 +92,8 @@ extension CmdArgs {
                 command = TestNotCommand(args: self as! TestNotCmdArgs)
             case .triggerBinding:
                 command = TriggerBindingCommand(args: self as! TriggerBindingCmdArgs)
+            case .undoLayout:
+                command = UndoLayoutCommand(args: self as! UndoLayoutCmdArgs)
             case .volume:
                 command = VolumeCommand(args: self as! VolumeCmdArgs)
             case .workspace:

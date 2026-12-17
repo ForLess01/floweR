@@ -107,12 +107,13 @@ enum RunSessionGuard: Sendable {
 @MainActor
 func refreshModel_nonCancellable() async {
     gcMonitors()
-    if refreshSessionEvent?.isFocusFollowsMouse == true {
-        await checkOnFocusChangedCallbacks_nonCancellable()
-    } else {
+    let focusFollowsMouse = refreshSessionEvent?.isFocusFollowsMouse == true
+    if !focusFollowsMouse {
         Workspace.garbageCollectUnusedWorkspaces()
         Workspace.forceAssignWorkspaces()
-        await checkOnFocusChangedCallbacks_nonCancellable()
+    }
+    await WindowWorkflow.$recordsUndo.withValue(false) { await checkOnFocusChangedCallbacks_nonCancellable() }
+    if !focusFollowsMouse {
         normalizeContainers()
     }
 }

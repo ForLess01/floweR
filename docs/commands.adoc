@@ -40,6 +40,13 @@ include::aerospace-debug-windows.adoc[tags=synopsis]
 include::aerospace-debug-windows.adoc[tags=purpose]
 include::aerospace-debug-windows.adoc[tags=body]
 
+== drawer
+----
+include::aerospace-drawer.adoc[tags=synopsis]
+----
+include::aerospace-drawer.adoc[tags=purpose]
+include::aerospace-drawer.adoc[tags=body]
+
 == echo
 ----
 include::aerospace-echo.adoc[tags=synopsis]
@@ -245,6 +252,13 @@ include::aerospace-run-callback.adoc[tags=synopsis]
 include::aerospace-run-callback.adoc[tags=purpose]
 include::aerospace-run-callback.adoc[tags=body]
 
+== scene
+----
+include::aerospace-scene.adoc[tags=synopsis]
+----
+include::aerospace-scene.adoc[tags=purpose]
+include::aerospace-scene.adoc[tags=body]
+
 == split
 ----
 include::aerospace-split.adoc[tags=synopsis]
@@ -301,6 +315,13 @@ include::aerospace-true.adoc[tags=synopsis]
 ----
 include::aerospace-true.adoc[tags=purpose]
 include::aerospace-true.adoc[tags=body]
+
+== undo-layout
+----
+include::aerospace-undo-layout.adoc[tags=synopsis]
+----
+include::aerospace-undo-layout.adoc[tags=purpose]
+include::aerospace-undo-layout.adoc[tags=body]
 
 == volume
 ----

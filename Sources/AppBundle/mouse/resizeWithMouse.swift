@@ -29,6 +29,7 @@ func resizedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutabl
 
 @MainActor
 func resetManipulatedWithMouseIfPossible() async throws {
+    workflow.finishMouseChange()
     if currentlyManipulatedWithMouseWindowId != nil {
         currentlyManipulatedWithMouseWindowId = nil
         for workspace in Workspace.all {
@@ -65,6 +66,7 @@ private func resizeWithMouse(_ window: Window) async throws { // todo cover with
                 ]
                 for (diff, parent, startIndex, untilIndex) in table {
                     if let parent, let startIndex, let untilIndex, untilIndex - startIndex > 0 && abs(diff) > 5 { // 5 pixels should be enough to fight with accumulated floating precision error
+                        workflow.beginMouseChange()
                         let orientation = parent.orientation
 
                         window.parentsWithSelf.lazy

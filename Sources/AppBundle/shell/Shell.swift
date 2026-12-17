@@ -99,7 +99,9 @@ extension Shell where T == any Command {
     @MainActor func run(_ env: CmdEnv, _ io: CmdIo) async -> Int32ExitCode {
         switch self {
             case .cmd(let command):
+                let checkpoint = workflow.checkpoint(for: command.info.kind)
                 let exitCode = Int32ExitCode(rawValue: await command.run(env, io).rawValue)
+                if let checkpoint { workflow.record(checkpoint) }
                 if command.shouldResetClosedWindowsCache { resetClosedWindowsCache() }
                 await refreshModel_nonCancellable()
                 return exitCode

@@ -19,6 +19,10 @@ let config_help_generated = """
 let debug_windows_help_generated = """
     USAGE: debug-windows [-h|--help] [--window-id <window-id>]
     """
+let drawer_help_generated = """
+    USAGE: drawer set [--window-id <window-id>]
+       OR: drawer (toggle|clear)
+    """
 let echo_help_generated = """
     USAGE: echo [-h|--help] [--stderr] [--window-id <window-id>] -- <string>...
     """
@@ -144,6 +148,10 @@ let run_callback_help_generated = """
     USAGE: run-callback [-h|--help] [--for-every-window|--window-id <window-id>] on-window-detected
        OR: run-callback [-h|--help] (on-focus-changed|on-focused-monitor-changed)
     """
+let scene_help_generated = """
+    USAGE: scene list
+       OR: scene (save|apply|delete) [--] <name>
+    """
 let split_help_generated = """
     USAGE: split [-h|--help] [--window-id <window-id>] (horizontal|vertical|opposite)
     """
@@ -170,6 +178,9 @@ let trigger_binding_help_generated = """
     """
 let true_help_generated = """
     USAGE: true [-h|--help]
+    """
+let undo_layout_help_generated = """
+    USAGE: undo-layout [-h|--help]
     """
 let volume_help_generated = """
     USAGE: volume [-h|--help] (up|down) [--no-gui]

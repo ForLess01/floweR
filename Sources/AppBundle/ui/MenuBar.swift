@@ -40,6 +40,10 @@ public func menuBar(viewModel: TrayMenuModel) -> some Scene { // todo should it 
                     }
                 }
                 Divider()
+                if !serverArgs.isReadOnly {
+                    workflowMenu(token)
+                    Divider()
+                }
             }
             Button(viewModel.isEnabled ? "Disable" : "Enable") {
                 Task.startUnstructured {
@@ -75,6 +79,65 @@ public func menuBar(viewModel: TrayMenuModel) -> some Scene { // todo should it 
                 Image(systemName: "exclamationmark.triangle.fill")
                     .resizable()
                     .aspectRatio(contentMode: .fit)
+        }
+    }
+}
+
+@MainActor
+private func workflowMenu(_ token: RunSessionGuard) -> some View {
+    let sceneNames = (try? workflow.sceneNames()) ?? []
+    return Menu("Window Workflow") {
+        Button("Undo Layout Change") {
+            runWorkflowFromMenu(UndoLayoutCommand(args: UndoLayoutCmdArgs(rawArgs: [])), token)
+        }.disabled(!workflow.canUndo)
+        Menu("Work Scenes") {
+            Button("Save Current Layout") {
+                let names = Set(sceneNames)
+                let number = (1...).first { !names.contains("Scene \($0)") } ?? 1
+                runWorkflowFromMenu(SceneCommand(args: SceneCmdArgs(rawArgs: [])
+                    .with(\.action, .initialized(.save))
+                    .with(\.name, "Scene \(number)")), token)
+            }
+            if sceneNames.isEmpty {
+                Text("No saved scenes")
+            } else {
+                Divider()
+            }
+            ForEach(sceneNames, id: \.self) { name in
+                Button(name) {
+                    runWorkflowFromMenu(SceneCommand(args: SceneCmdArgs(rawArgs: [])
+                        .with(\.action, .initialized(.apply))
+                        .with(\.name, name)), token)
+                }
+            }
+        }
+        Menu("Quick Drawer") {
+            Button("Use Focused Floating Window") {
+                runWorkflowFromMenu(DrawerCommand(args: DrawerCmdArgs(rawArgs: []).with(\.action, .initialized(.set))), token)
+            }.disabled(globalFocus.windowOrNil?.isFloating != true || globalFocus.windowOrNil?.isFullscreen == true)
+            Button("Show or Hide Drawer Window") {
+                runWorkflowFromMenu(DrawerCommand(args: DrawerCmdArgs(rawArgs: []).with(\.action, .initialized(.toggle))), token)
+            }.disabled(!workflow.hasDrawer)
+            Button("Clear Drawer") {
+                runWorkflowFromMenu(DrawerCommand(args: DrawerCmdArgs(rawArgs: []).with(\.action, .initialized(.clear))), token)
+            }.disabled(!workflow.hasDrawer)
+        }
+    }
+}
+
+@MainActor
+private func runWorkflowFromMenu(_ command: any Command, _ token: RunSessionGuard) {
+    Task.startUnstructured {
+        try await runLightSession(.menuBarButton, token) {
+            let result = await command.run(.defaultEnv, .emptyStdin)
+            if !result.stderr.isEmpty {
+                MessageModel.shared.message = Message(
+                    type: .workflow,
+                    description: "Window Workflow",
+                    body: result.stderr.joined(separator: "\n"),
+                    containsWarnings: false,
+                )
+            }
         }
     }
 }

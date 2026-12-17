@@ -23,6 +23,13 @@ extension Workspace {
         floatingWindowsContainer.children.filterIsInstance(of: Window.self)
     }
 
+    /// Like `floatingWindows`, but never creates a `FloatingWindowsContainer` as a side effect.
+    /// Use it for read-only snapshots of the tree.
+    @MainActor
+    var existingFloatingWindows: [Window] {
+        children.filterIsInstance(of: FloatingWindowsContainer.self).first?.children.filterIsInstance(of: Window.self) ?? []
+    }
+
     @MainActor
     var floatingWindowsContainer: FloatingWindowsContainer {
         let containers = children.filterIsInstance(of: FloatingWindowsContainer.self)

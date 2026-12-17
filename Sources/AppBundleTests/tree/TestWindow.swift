@@ -6,6 +6,9 @@ final class TestWindow: Window, CustomStringConvertible {
     private var _rect: Rect?
     var isMacosFullscreenForTest = false
     var acceptsCloseRequest = true
+    var titleForTest: String?
+    var isMinimizedForTest = false
+    var acceptsMinimizeRequest = true
 
     @MainActor
     private init(_ id: OpaqueWindowId, _ parent: NonLeafTreeNodeObject, _ adaptiveWeight: CGFloat, _ rect: Rect?) {
@@ -35,7 +38,15 @@ final class TestWindow: Window, CustomStringConvertible {
         return true
     }
 
-    override func getTitle(_ cm: CancellationMode) async throws -> String { description }
+    override func getTitle(_ cm: CancellationMode) async throws -> String { titleForTest ?? description }
+
+    override func isMacosMinimized(_ cm: CancellationMode) async throws -> Bool { isMinimizedForTest }
+
+    override func requestNativeMinimized(_ value: Bool) async -> Bool {
+        guard acceptsMinimizeRequest else { return false }
+        isMinimizedForTest = value
+        return true
+    }
 
     @MainActor override func getAxRect(_ cm: CancellationMode) async throws -> Rect? { // todo change to not Optional
         _rect

@@ -46,6 +46,7 @@ func moveFloatingWindow(_ window: Window) async throws {
     guard let targetWorkspace = try await window.getCenter(.cancellable)?.monitorApproximation.visibleWorkspace else { return }
     // The window may have closed or changed layout while reading its position.
     guard window.isFloating, let currentWorkspace = window.nodeWorkspace, currentWorkspace !== targetWorkspace else { return }
+    if isLeftMouseButtonDown { workflow.beginMouseChange() }
     window.bindAsFloatingWindow(to: targetWorkspace)
 }
 
@@ -75,8 +76,10 @@ private func moveTilingWindow(_ window: Window) {
                 parent = targetWorkspace.rootTilingContainer
                 index = 0
             }
+            workflow.beginMouseChange()
             window.bind(to: parent, adaptiveWeight: WEIGHT_AUTO, index: index)
         } else if let swapTarget {
+            workflow.beginMouseChange()
             swapWindows(mruDominant: window, swapTarget)
         }
     }

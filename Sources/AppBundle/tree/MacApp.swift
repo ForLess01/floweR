@@ -234,6 +234,13 @@ final class MacApp: AbstractApp {
         }
     }
 
+    func requestNativeMinimized(_ windowId: OpaqueWindowId, _ value: Bool) async -> Bool {
+        setFrameJobs.removeValue(forKey: windowId)?.cancel()
+        return (try? await withWindow(windowId, .nonCancellable) { window, _ in
+            window.set(Ax.minimizedAttr, value)
+        }) == true
+    }
+
     func dumpWindowAxInfo(windowId: OpaqueWindowId, _ cm: CancellationMode) async throws -> [String: Json] {
         try await withWindow(windowId, cm) { window, job in
             dumpAxRecursive(window, .window)

@@ -31,6 +31,9 @@ open class Window: TreeNode, Hashable {
     @MainActor
     func requestClose() async -> Bool { die("Not implemented") }
 
+    @MainActor
+    func requestNativeMinimized(_ value: Bool) async -> Bool { false }
+
     public func hash(into hasher: inout Hasher) {
         hasher.combine(windowId)
     }
