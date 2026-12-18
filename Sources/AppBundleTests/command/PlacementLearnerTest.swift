@@ -23,6 +23,19 @@ struct PlacementLearnerTest {
         assertEquals(placementLearner.lastNotice?.starts(with: "\(testApp) now opens on workspace 8"), true)
     }
 
+    @Test func noticeShowsTheUndoKeyWhenItIsBound() async {
+        let parsed = parseConfig(
+            """
+            [mode.main.binding]
+                alt-shift-z = 'placement forget-last'
+            """,
+        )
+        assertEquals(parsed.errors, [])
+        config.modes = parsed.config.modes
+        await learn("8")
+        assertEquals(placementLearner.lastNotice, "\(testApp) now opens on workspace 8 · alt-shift-z to undo")
+    }
+
     @Test func movingToAnotherWorkspaceInBetweenRestartsTheCount() async {
         let windows = openWindows(1 ... 4, in: "1")
         await move(windows[0], to: "8")
@@ -67,6 +80,26 @@ struct PlacementLearnerTest {
         let atStartup = TestWindow.new(id: 11, parent: Workspace.get(byName: "1").rootTilingContainer)
         await $refreshSessionEvent.withValue(.startup) { await runOnWindowDetected(ifConventional: atStartup) }
         assertEquals(atStartup.nodeWorkspace?.name, "1")
+    }
+
+    @Test func ruleThatKeepsTheWindowWhereItOpenedStillWins() async {
+        await learn("8")
+        config.onWindowDetected = [
+            WindowDetectedCallback(matcher: .command(.empty), rawRun: parseCommand("move-node-to-workspace 1").cmdOrDie),
+        ]
+        let newWindow = TestWindow.new(id: 10, parent: Workspace.get(byName: "1").rootTilingContainer)
+        await runOnWindowDetected(ifConventional: newWindow)
+        assertEquals(newWindow.nodeWorkspace?.name, "1")
+        assertEquals(placementLearner.learnedPlacements, [])
+    }
+
+    @Test func rulesThatDontPlaceWindowsDontStopLearning() async {
+        config.onWindowDetected = [
+            WindowDetectedCallback(matcher: .command(.empty), checkFurtherCallbacks: true, rawRun: parseCommand("layout tiling").cmdOrDie),
+        ]
+        let detected = TestWindow.new(id: 10, parent: Workspace.get(byName: "1").rootTilingContainer)
+        await runOnWindowDetected(ifConventional: detected)
+        await learn("8")
     }
 
     @Test func configRulesWinAndAppsWithRulesAreNotLearned() async {

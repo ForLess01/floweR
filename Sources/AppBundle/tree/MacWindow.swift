@@ -288,10 +288,10 @@ private func runOnWindowDetectedWithoutUndo(_ window: Window) async {
                     .run(.defaultEnv.withWindowId(window.windowId), .emptyStdin)
             }
             let workspaceBefore = window.nodeWorkspace
-            _ = await onWindowDetected(.defaultEnv, CmdIoImpl.emptyStdinIgnoringOut, window)
+            let result = await onWindowDetectedReportingRulePlacement(.defaultEnv, CmdIoImpl.emptyStdinIgnoringOut, window)
             // Config rules run first. A learned placement only applies when no rule moved the window,
             // and never to windows that were already open when RSpace started.
-            placementLearner.windowDetected(window, configMovedIt: window.nodeWorkspace !== workspaceBefore, mayPlace: !isStartup)
+            placementLearner.windowDetected(window, ruleMovesWindow: result.ruleMovesWindow || window.nodeWorkspace !== workspaceBefore, mayPlace: !isStartup)
         case .macosPopupWindowsContainer, nil:
             break
     }
@@ -299,6 +299,13 @@ private func runOnWindowDetectedWithoutUndo(_ window: Window) async {
 
 @MainActor
 func onWindowDetected(_ env: CmdEnv, _ io: CmdIo, _ window: Window) async -> Int32ExitCode {
+    await onWindowDetectedReportingRulePlacement(env, io, window).exitCode
+}
+
+/// `ruleMovesWindow` is true when a matching rule moves the window to a workspace or monitor,
+/// even when the window is already there
+@MainActor
+func onWindowDetectedReportingRulePlacement(_ env: CmdEnv, _ io: CmdIo, _ window: Window) async -> (exitCode: Int32ExitCode, ruleMovesWindow: Bool) {
     broadcastEvent(.windowDetected(
         windowId: window.windowId,
         workspace: window.nodeWorkspace?.name,
@@ -312,15 +319,17 @@ func onWindowDetected(_ env: CmdEnv, _ io: CmdIo, _ window: Window) async -> Int
 }
 
 @MainActor
-private func runOnWindowDetectedCallbacks(_ env: CmdEnv, _ io: CmdIo, _ window: Window) async -> Int32ExitCode {
+private func runOnWindowDetectedCallbacks(_ env: CmdEnv, _ io: CmdIo, _ window: Window) async -> (exitCode: Int32ExitCode, ruleMovesWindow: Bool) {
     var lastExitCode = Int32ExitCode.succ
+    var ruleMovesWindow = false
     for callback in config.onWindowDetected where await callback.matches(window) {
+        ruleMovesWindow = ruleMovesWindow || callback.run.flatten().contains { $0 is MoveNodeToWorkspaceCommand || $0 is MoveNodeToMonitorCommand }
         lastExitCode = await callback.run.run(env.withWindowId(window.windowId), io)
         if !callback.checkFurtherCallbacks {
-            return lastExitCode
+            return (lastExitCode, ruleMovesWindow)
         }
     }
-    return lastExitCode
+    return (lastExitCode, ruleMovesWindow)
 }
 
 extension WindowDetectedCallback {
