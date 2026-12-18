@@ -122,6 +122,19 @@ private func workflowMenu(_ token: RunSessionGuard) -> some View {
                 runWorkflowFromMenu(DrawerCommand(args: DrawerCmdArgs(rawArgs: []).with(\.action, .initialized(.clear))), token)
             }.disabled(!workflow.hasDrawer)
         }
+        Menu("Learned Placement") {
+            let placements = placementLearner.learnedPlacements
+            if placements.isEmpty {
+                Text("Nothing learned yet")
+            }
+            ForEach(placements.reversed(), id: \.app) { placement in
+                Button("Forget \(placement.appName) on Workspace \(placement.workspace)") {
+                    runWorkflowFromMenu(PlacementCommand(args: PlacementCmdArgs(rawArgs: [])
+                        .with(\.action, .initialized(.forget))
+                        .with(\.app, placement.app)), token)
+                }
+            }
+        }
     }
 }
 

@@ -59,3 +59,33 @@ func parseDrawerCmdArgs(_ args: StrArrSlice) -> ParsedCmd<DrawerCmdArgs> {
     parseSpecificCmdArgs(DrawerCmdArgs(rawArgs: args), args)
         .filter("--window-id is only supported by 'drawer set'") { $0.windowId == nil || $0.action.val == .set }
 }
+
+public struct PlacementCmdArgs: CmdArgs {
+    public enum Action: String, CaseIterable, Sendable {
+        case list, forget, forgetLast = "forget-last", export
+    }
+
+    public var commonState: CmdArgsCommonState
+    public var action: Lateinit<Action> = .uninitialized
+    public var app: String?
+
+    public init(rawArgs: StrArrSlice) { commonState = .init(rawArgs) }
+
+    public static let parser: CmdParser<Self> = .init(
+        kind: .placement,
+        help: placement_help_generated,
+        flags: [:],
+        posArgs: [
+            newMandatoryPosArgParser(\.action, { .init(parseEnum($0.arg, Action.self), advanceBy: 1) }, placeholder: Action.unionLiteral),
+            doubleDashArg(mandatory: false),
+            ArgParser(\.app, upcastArgParserFun(consumeStrCliArg), context: PosArgParserContext(argPlaceholderIfMandatory: nil)),
+        ],
+    )
+}
+
+func parsePlacementCmdArgs(_ args: StrArrSlice) -> ParsedCmd<PlacementCmdArgs> {
+    parseSpecificCmdArgs(PlacementCmdArgs(rawArgs: args), args)
+        .filter("'placement forget' requires an app; list, forget-last and export take no app") {
+            ($0.action.val == .forget) == ($0.app != nil) && $0.app?.isEmpty != true
+        }
+}

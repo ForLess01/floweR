@@ -374,6 +374,29 @@ Windows with a changed title or a title shared with another window of the same a
 When there is nothing to restore, RSpace arranges the focused workspace from scratch.
 Up to three windows share one row. More windows go into a grid (four windows make a 2×2 grid), so they don't overlap.
 
+=== Learned window placement
+
+RSpace learns where each app's windows belong from your own moves.
+When the last three times you moved an app's windows to another workspace they all went to the same one, new windows of that app open there.
+A short notice tells you what RSpace learned, for example `Docker now opens on workspace 8`.
+
+* Only your own moves count: `move-node-to-workspace`, `move-node-to-monitor`, and dragging a window to another monitor with the mouse.
+Moves made by `on-window-detected` rules, session restore, scenes, `undo-layout` and the drawer don't.
+* `on-window-detected` rules always win. An app whose rule moves its new windows is never learned.
+* Windows that are already open stay where they are.
+* If you move an automatically placed window away within a minute, twice, RSpace forgets the app.
+
+To undo a placement you didn't want, bind `placement forget-last`.
+The notice shows the key when it is bound in the main mode:
+
+[source,toml]
+----
+[mode.main.binding]
+    alt-shift-z = 'placement forget-last'
+----
+
+See xref:commands.adoc#placement[placement] to list, forget or export what RSpace learned.
+
 [#normalization]
 === Normalization
 

@@ -129,6 +129,34 @@ struct PlacementLearnerTest {
             """,
         )
     }
+
+    @Test func placementCommand() async {
+        let empty = await runPlacement("list")
+        assertEquals(empty.stdout + empty.stderr, [])
+        assertEquals(empty.exitCode.rawValue, 0)
+        assertEquals(await runPlacement("forget-last").exitCode.rawValue, 2)
+        await learn("8")
+        assertEquals(await runPlacement("list").stdout, ["\(testApp) | \(testApp) | 8"])
+        assertEquals(await runPlacement("export").stdout, [placementLearner.exportToml()])
+        assertEquals(await runPlacement("forget unknown.app").stderr, ["RSpace hasn't learned where 'unknown.app' opens"])
+        assertEquals(await runPlacement("forget \(testApp)").exitCode.rawValue, 0)
+        assertEquals(placementLearner.learnedPlacements, [])
+
+        await learn("8", ids: 200 ... 202)
+        assertEquals(await runPlacement("forget-last").exitCode.rawValue, 0)
+        assertEquals(placementLearner.learnedPlacements, [])
+    }
+
+    @Test func placementCommandArguments() {
+        assertEquals(parseCommand("placement forget").errorOrNil, "'placement forget' requires an app; list, forget-last and export take no app")
+        assertEquals(parseCommand("placement list foo").errorOrNil, "'placement forget' requires an app; list, forget-last and export take no app")
+        assertNotNil(parseCommand("placement forget-last").cmdOrNil)
+        assertNotNil(parseCommand("placement forget -- 'My App'").cmdOrNil)
+    }
+}
+
+@MainActor private func runPlacement(_ args: String) async -> CmdResult {
+    await parseCommand("placement \(args)").cmdOrDie.run(.defaultEnv, .emptyStdin)
 }
 
 @MainActor private func openWindows(_ ids: ClosedRange<UInt64>, in workspace: String) -> [TestWindow] {
@@ -140,8 +168,8 @@ struct PlacementLearnerTest {
 }
 
 @discardableResult
-@MainActor private func learn(_ workspace: String) async -> [TestWindow] {
-    let windows = openWindows(100 ... 102, in: "1")
+@MainActor private func learn(_ workspace: String, ids: ClosedRange<UInt64> = 100 ... 102) async -> [TestWindow] {
+    let windows = openWindows(ids, in: "1")
     for window in windows { await move(window, to: workspace) }
     assertEquals(placementLearner.learnedPlacements.map(\.workspace), [workspace])
     return windows

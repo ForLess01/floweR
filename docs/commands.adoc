@@ -231,6 +231,13 @@ include::aerospace-move-workspace-to-monitor.adoc[tags=synopsis]
 include::aerospace-move-workspace-to-monitor.adoc[tags=purpose]
 include::aerospace-move-workspace-to-monitor.adoc[tags=body]
 
+== placement
+----
+include::aerospace-placement.adoc[tags=synopsis]
+----
+include::aerospace-placement.adoc[tags=purpose]
+include::aerospace-placement.adoc[tags=body]
+
 == reload-config
 ----
 include::aerospace-reload-config.adoc[tags=synopsis]

@@ -1,0 +1,30 @@
+= aerospace-placement(1)
+include::util/man-attributes.adoc[]
+:manname: aerospace-placement
+// tag::purpose[]
+:manpurpose: List or forget the workspaces RSpace learned for each app
+// end::purpose[]
+
+== Synopsis
+[verse]
+// tag::synopsis[]
+aerospace placement (list|forget-last|export)
+aerospace placement forget [--] <app>
+// end::synopsis[]
+
+== Description
+
+// tag::body[]
+RSpace learns where each app's windows belong from your own moves. When the last three times you moved an app's windows they went to the same workspace, new windows of that app open there, and a short notice tells you so. Only `move-node-to-workspace`, `move-node-to-monitor` and mouse drags to another monitor count. Moves made by `on-window-detected` rules, session restore, scenes, `undo-layout` and the drawer don't.
+
+Config rules always win: if an `on-window-detected` rule moves an app's new window, RSpace forgets what it learned about that app and stops learning it. Only new windows are placed, never windows that are already open. If you move an automatically placed window away within a minute, twice, RSpace forgets the app.
+
+`placement list`:: Print one line per learned app: `<app-id> | <app-name> | <workspace>`.
+`placement forget <app>`:: Forget the app, by bundle id or by name.
+`placement forget-last`:: Forget the most recently learned app. Bind it to a key to undo a placement you didn't want, for example `alt-shift-z = 'placement forget-last'`.
+`placement export`:: Print the learned placements as `on-window-detected` rules that you can paste into your config.
+
+Learned placements are stored in the RSpace preferences. RSpace never edits your config file.
+// end::body[]
+
+include::util/man-footer.adoc[]

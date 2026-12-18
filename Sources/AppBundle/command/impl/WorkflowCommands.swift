@@ -34,3 +34,33 @@ struct DrawerCommand: Command {
         return await workflow.runDrawer(args.action.val, target: target, io)
     }
 }
+
+struct PlacementCommand: Command {
+    let args: PlacementCmdArgs
+    let shouldResetClosedWindowsCache = false
+
+    func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode {
+        switch args.action.val {
+            case .list:
+                for placement in placementLearner.learnedPlacements {
+                    io.out("\(placement.app) | \(placement.appName) | \(placement.workspace)")
+                }
+                return .succ
+            case .export:
+                let toml = placementLearner.exportToml()
+                if !toml.isEmpty { io.out(toml) }
+                return .succ
+            case .forget:
+                let app = args.app.orDie()
+                guard placementLearner.forget(app: app) != nil else {
+                    return .fail(io.err("RSpace hasn't learned where '\(app)' opens"))
+                }
+                return .succ
+            case .forgetLast:
+                guard placementLearner.forgetLast() != nil else {
+                    return .fail(io.err("RSpace hasn't learned any placement yet"))
+                }
+                return .succ
+        }
+    }
+}

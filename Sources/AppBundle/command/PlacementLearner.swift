@@ -105,12 +105,17 @@ final class PlacementLearner {
 
     /// Forgets the most recently learned placement
     func forgetLast() -> Placement? {
-        guard let last = state.placements.last else { return nil }
+        guard let last = state.placements.last else {
+            notify("RSpace hasn't learned any placement yet")
+            return nil
+        }
         return forget(app: last.app)
     }
 
+    /// Forgets an app, by bundle id or by name
     func forget(app: String) -> Placement? {
-        guard let forgotten = remove(app) else { return nil }
+        let match = state.placements.first { $0.app == app } ?? state.placements.first { $0.appName.caseInsensitiveCompare(app) == .orderedSame }
+        guard let match, let forgotten = remove(match.app) else { return nil }
         persist()
         notify("RSpace forgot where \(forgotten.appName) opens")
         return forgotten
