@@ -301,6 +301,18 @@ func onWindowDetected(_ env: CmdEnv, _ io: CmdIo, _ window: Window) async -> Int
         appBundleId: window.app.rawAppBundleId,
         appName: window.app.name,
     ))
+    let workspaceBefore = window.nodeWorkspace
+    // Moves made by rules are not the user's, so they don't teach learned placement
+    let exitCode = await PlacementLearner.$learnsFromMoves.withValue(false) {
+        await runOnWindowDetectedCallbacks(env, io, window)
+    }
+    // Config rules run first. A learned placement only applies when no rule moved the window.
+    placementLearner.windowDetected(window, configMovedIt: window.nodeWorkspace !== workspaceBefore)
+    return exitCode
+}
+
+@MainActor
+private func runOnWindowDetectedCallbacks(_ env: CmdEnv, _ io: CmdIo, _ window: Window) async -> Int32ExitCode {
     var lastExitCode = Int32ExitCode.succ
     for callback in config.onWindowDetected where await callback.matches(window) {
         lastExitCode = await callback.run.run(env.withWindowId(window.windowId), io)

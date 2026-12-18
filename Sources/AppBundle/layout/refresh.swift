@@ -113,7 +113,9 @@ func refreshModel_nonCancellable() async {
         Workspace.garbageCollectUnusedWorkspaces()
         Workspace.forceAssignWorkspaces()
     }
-    await WindowWorkflow.$recordsUndo.withValue(false) { await checkOnFocusChangedCallbacks_nonCancellable() }
+    await WindowWorkflow.$recordsUndo.withValue(false) {
+        await PlacementLearner.$learnsFromMoves.withValue(false) { await checkOnFocusChangedCallbacks_nonCancellable() }
+    }
     if !focusFollowsMouse {
         normalizeContainers()
     }

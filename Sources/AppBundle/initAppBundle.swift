@@ -41,7 +41,9 @@ import Foundation
             if !(await windowSession.restore()) {
                 arrangeStartupLayout(globalFocus.workspace)
             }
-            _ = await config.afterStartupCommand.run(.defaultEnv, .emptyStdin)
+            _ = await PlacementLearner.$learnsFromMoves.withValue(false) {
+                await config.afterStartupCommand.run(.defaultEnv, .emptyStdin)
+            }
         }
     }
 }

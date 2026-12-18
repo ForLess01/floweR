@@ -41,5 +41,6 @@ func moveWindowToWorkspace(_ window: Window, _ targetWorkspace: Workspace, _ io:
         ? targetWorkspace.floatingWindowsContainer
         : targetWorkspace.rootTilingContainer
     window.bind(to: targetContainer, adaptiveWeight: WEIGHT_AUTO, index: index)
+    placementLearner.recordManualMove(window, to: targetWorkspace)
     return .from(bool: focusFollowsWindow ? window.focusWindow() : true)
 }
