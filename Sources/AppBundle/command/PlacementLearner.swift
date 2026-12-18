@@ -89,14 +89,15 @@ final class PlacementLearner {
     }
 
     /// Call after the config callbacks ran for a newly detected window
-    func windowDetected(_ window: Window, configMovedIt: Bool) {
+    /// `mayPlace` is false for windows that were already open, which are never moved
+    func windowDetected(_ window: Window, configMovedIt: Bool, mayPlace: Bool) {
         guard let app = window.app.rawAppBundleId, let current = window.nodeWorkspace else { return }
         if configMovedIt {
             configPlacedApps.insert(app)
             if remove(app) != nil { persist() }
             return
         }
-        guard !configPlacedApps.contains(app), let learned = placement(for: app), current.name != learned.workspace else { return }
+        guard mayPlace, !configPlacedApps.contains(app), let learned = placement(for: app), current.name != learned.workspace else { return }
         let target = Workspace.get(byName: learned.workspace)
         let container: NonLeafTreeNodeObject = window.isFloating ? target.floatingWindowsContainer : target.rootTilingContainer
         window.bind(to: container, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)

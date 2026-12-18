@@ -287,7 +287,11 @@ private func runOnWindowDetectedWithoutUndo(_ window: Window) async {
                 await LayoutCommand(args: LayoutCmdArgs(rawArgs: [], toggleBetween: [layout]))
                     .run(.defaultEnv.withWindowId(window.windowId), .emptyStdin)
             }
+            let workspaceBefore = window.nodeWorkspace
             _ = await onWindowDetected(.defaultEnv, CmdIoImpl.emptyStdinIgnoringOut, window)
+            // Config rules run first. A learned placement only applies when no rule moved the window,
+            // and never to windows that were already open when RSpace started.
+            placementLearner.windowDetected(window, configMovedIt: window.nodeWorkspace !== workspaceBefore, mayPlace: !isStartup)
         case .macosPopupWindowsContainer, nil:
             break
     }
@@ -301,14 +305,10 @@ func onWindowDetected(_ env: CmdEnv, _ io: CmdIo, _ window: Window) async -> Int
         appBundleId: window.app.rawAppBundleId,
         appName: window.app.name,
     ))
-    let workspaceBefore = window.nodeWorkspace
     // Moves made by rules are not the user's, so they don't teach learned placement
-    let exitCode = await PlacementLearner.$learnsFromMoves.withValue(false) {
+    return await PlacementLearner.$learnsFromMoves.withValue(false) {
         await runOnWindowDetectedCallbacks(env, io, window)
     }
-    // Config rules run first. A learned placement only applies when no rule moved the window.
-    placementLearner.windowDetected(window, configMovedIt: window.nodeWorkspace !== workspaceBefore)
-    return exitCode
 }
 
 @MainActor

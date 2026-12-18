@@ -58,6 +58,17 @@ struct PlacementLearnerTest {
         assertEquals(existing.first?.nodeWorkspace?.name, "8")
     }
 
+    @Test func windowsAlreadyOpenAreNeverPlaced() async {
+        await learn("8")
+        let open = TestWindow.new(id: 10, parent: Workspace.get(byName: "1").rootTilingContainer)
+        _ = await parseCommand("run-callback --for-every-window on-window-detected").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(open.nodeWorkspace?.name, "1")
+
+        let atStartup = TestWindow.new(id: 11, parent: Workspace.get(byName: "1").rootTilingContainer)
+        await $refreshSessionEvent.withValue(.startup) { await runOnWindowDetected(ifConventional: atStartup) }
+        assertEquals(atStartup.nodeWorkspace?.name, "1")
+    }
+
     @Test func configRulesWinAndAppsWithRulesAreNotLearned() async {
         await learn("8")
         config.onWindowDetected = [
