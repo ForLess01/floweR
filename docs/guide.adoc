@@ -358,7 +358,24 @@ Some apps refuse to shrink below their own minimum size.
 In a `tiles` layout, such a window would overflow its tile and overlap its neighbours.
 RSpace notices when a window stays bigger than its tile, remembers that size, and lays the tiles out again so that the window gets the room it needs, taking the space from the other tiles.
 Your tile sizes are kept: when the window closes or moves away, the tiles return to their previous proportions.
-If the minimum sizes of all the windows don't fit on the monitor, the windows can still overlap.
+If the minimum sizes of all the windows don't fit on the monitor, the window that just opened goes to another workspace, see <<crowded-workspaces>>.
+Windows that were already there can still overlap.
+
+[#crowded-workspaces]
+=== Crowded workspaces
+
+A new window never opens on a workspace where some tile would get smaller than 700x500 points, or smaller than its app allows.
+
+. If the usual place is too narrow, the window shares a bigger tile. For example, on a laptop the third window splits a column instead of adding a third narrow one.
+. If no place is big enough, the window opens on another workspace and a notice says where: first a workspace where you already keep that app, then an empty one, then the least busy one with room.
+Workspaces that your `on-window-detected` rules give to other apps are never used.
+
+This also applies to windows moved by `on-window-detected` rules.
+When you move a window yourself, RSpace always obeys, even if the workspace is full, and picks the most comfortable place in it.
+Tiles that you made small stay as they are, and an `accordion` takes any number of windows because it shows one at a time.
+Windows that are already open aren't moved, for example when you disconnect a monitor.
+
+To turn it off, add `avoid-crowded-workspaces = false` to your config.
 
 [#restoring-after-restart]
 === Restoring windows after a restart
@@ -372,19 +389,26 @@ Windows with a changed title or a title shared with another window of the same a
 * Windows that closed in the meantime are skipped. New windows are placed as usual.
 
 When there is nothing to restore, RSpace arranges the focused workspace from scratch.
-Up to three windows share one row. More windows go into a grid (four windows make a 2×2 grid), so they don't overlap.
+Up to three windows share one row when they fit. More windows go into a grid (four windows make a 2×2 grid), so they don't overlap.
+Windows that don't fit go to other workspaces.
 
 === Learned window placement
 
-RSpace learns where each app's windows belong from your own moves.
-When the last three times you moved an app's windows to another workspace they all went to the same one, new windows of that app open there.
+RSpace learns where each app's windows belong from what you do.
+Every time you move an app's window to a workspace, and every time you work with it there for a while, that workspace gains weight for that app.
+When one workspace clearly wins, new windows of that app open there.
+Two moves are enough, and so is one move followed by working there on different days.
+Old evidence fades, so new habits replace old ones, and one exception doesn't erase a habit.
 A short notice tells you what RSpace learned, for example `Docker now opens on workspace 8`.
 
 * Only your own moves count: `move-node-to-workspace`, `move-node-to-monitor`, and dragging a window to another monitor with the mouse.
-Moves made by `on-window-detected` rules, session restore, scenes, `undo-layout` and the drawer don't.
+Moves made by `on-window-detected` rules, session restore, scenes and the drawer don't.
+* A move that you undo, or correct within a minute, is taken back.
 * `on-window-detected` rules always win. An app whose rule moves its new windows is never learned.
-* Windows that are already open stay where they are.
-* If you move an automatically placed window away within a minute, twice, RSpace forgets the app.
+If you remove the rule, RSpace can learn the app again.
+* Windows that are already open stay where they are, and dialogs stay with their window.
+* If you move an automatically placed window away within a minute, twice, RSpace forgets the app or learns the new place.
+* RSpace also learns how many windows you want in sight on each display: when you keep taking the third window out to an empty workspace, it stops putting three together.
 
 To undo a placement you didn't want, bind `placement forget-last`.
 The notice shows the key when it is bound in the main mode:
@@ -395,7 +419,7 @@ The notice shows the key when it is bound in the main mode:
     alt-shift-z = 'placement forget-last'
 ----
 
-See xref:commands.adoc#placement[placement] to list, forget or export what RSpace learned.
+See xref:commands.adoc#placement[placement] to see, forget or export what RSpace learned.
 
 [#normalization]
 === Normalization

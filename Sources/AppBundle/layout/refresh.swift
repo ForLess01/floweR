@@ -49,6 +49,7 @@ func runHeavyCompleteRefreshSession(
             try await normalizeLayoutReason()
             if shouldLayoutWorkspaces { try await layoutWorkspaces() }
             windowSession.scheduleSave()
+            if let focused = globalFocus.windowOrNil { placementLearner.windowUsed(focused) }
         }
     }
     switch res {

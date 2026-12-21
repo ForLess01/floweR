@@ -139,7 +139,7 @@ let move_help_generated = """
                 [--fail-if-macos-native-fullscreen] (left|down|up|right)
     """
 let placement_help_generated = """
-    USAGE: placement (list|forget-last|export)
+    USAGE: placement (list|status|forget-last|reset|export)
        OR: placement forget [--] <app>
     """
 let reload_config_help_generated = """

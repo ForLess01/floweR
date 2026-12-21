@@ -62,7 +62,7 @@ func parseDrawerCmdArgs(_ args: StrArrSlice) -> ParsedCmd<DrawerCmdArgs> {
 
 public struct PlacementCmdArgs: CmdArgs {
     public enum Action: String, CaseIterable, Sendable {
-        case list, forget, forgetLast = "forget-last", export
+        case list, status, forget, forgetLast = "forget-last", reset, export
     }
 
     public var commonState: CmdArgsCommonState
@@ -85,7 +85,7 @@ public struct PlacementCmdArgs: CmdArgs {
 
 func parsePlacementCmdArgs(_ args: StrArrSlice) -> ParsedCmd<PlacementCmdArgs> {
     parseSpecificCmdArgs(PlacementCmdArgs(rawArgs: args), args)
-        .filter("'placement forget' requires an app; list, forget-last and export take no app") {
+        .filter("'placement forget' requires an app; the other actions take no app") {
             ($0.action.val == .forget) == ($0.app != nil) && $0.app?.isEmpty != true
         }
 }

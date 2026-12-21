@@ -95,6 +95,7 @@ struct WindowSessionTest {
         for id in 1 ... 5 {
             TestWindow.new(id: OpaqueWindowId(UInt64(id)), parent: workspace.rootTilingContainer)
         }
+        config.avoidCrowdedWorkspaces = false
         arrangeStartupLayout(workspace)
         assertEquals(
             workspace.layoutDescription,
@@ -108,6 +109,7 @@ struct WindowSessionTest {
             TestWindow.new(id: OpaqueWindowId(UInt64(id)), parent: workspace.rootTilingContainer)
         }
         workspace.rootTilingContainer.layout = .accordion
+        config.avoidCrowdedWorkspaces = false
         arrangeStartupLayout(workspace)
         assertEquals(workspace.layoutDescription, .workspace([.h_tiles([.window(1), .window(2), .window(3)])]))
     }

@@ -6,7 +6,9 @@ struct UndoLayoutCommand: Command {
 
     func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode {
         guard !serverArgs.isReadOnly else { return .fail(io.err("Can't change layout in read-only mode")) }
-        return workflow.undo(io)
+        let result = workflow.undo(io)
+        placementLearner.layoutUndone()
+        return result
     }
 }
 
@@ -45,6 +47,12 @@ struct PlacementCommand: Command {
                 for placement in placementLearner.learnedPlacements {
                     io.out("\(placement.app) | \(placement.appName) | \(placement.workspace)")
                 }
+                return .succ
+            case .status:
+                io.out(placementLearner.statusLines())
+                return .succ
+            case .reset:
+                placementLearner.reset()
                 return .succ
             case .export:
                 let toml = placementLearner.exportToml()

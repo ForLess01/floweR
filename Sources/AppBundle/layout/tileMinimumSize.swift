@@ -93,8 +93,9 @@ extension Window {
             guard !Task.isCancelled, let confirmed = await readTiledSize(requested) else { return }
             actual = confirmed
         }
-        if learnMinTileSize(requested: requested, actual: actual) && !isUnitTest {
-            scheduleCancellableCompleteRefreshSession(.windowMinimumSize)
+        if learnMinTileSize(requested: requested, actual: actual) {
+            placementLearner.minimumSizeLearned(self)
+            if !isUnitTest { scheduleCancellableCompleteRefreshSession(.windowMinimumSize) }
         }
     }
 

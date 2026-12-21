@@ -288,10 +288,16 @@ private func runOnWindowDetectedWithoutUndo(_ window: Window) async {
                     .run(.defaultEnv.withWindowId(window.windowId), .emptyStdin)
             }
             let workspaceBefore = window.nodeWorkspace
+            let isDialog = window.isFloating && layout != .floating
             let result = await onWindowDetectedReportingRulePlacement(.defaultEnv, CmdIoImpl.emptyStdinIgnoringOut, window)
-            // Config rules run first. A learned placement only applies when no rule moved the window,
-            // and never to windows that were already open when RSpace started.
-            placementLearner.windowDetected(window, ruleMovesWindow: result.ruleMovesWindow || window.nodeWorkspace !== workspaceBefore, mayPlace: !isStartup)
+            // Config rules run first. A learned placement only applies when no rule moved the window.
+            // Windows that were already open when RSpace started stay where they are.
+            placementLearner.windowDetected(
+                window,
+                ruleMovesWindow: result.ruleMovesWindow || window.nodeWorkspace !== workspaceBefore,
+                mayPlace: !isStartup,
+                isDialog: isDialog,
+            )
         case .macosPopupWindowsContainer, nil:
             break
     }
@@ -323,7 +329,7 @@ private func runOnWindowDetectedCallbacks(_ env: CmdEnv, _ io: CmdIo, _ window: 
     var lastExitCode = Int32ExitCode.succ
     var ruleMovesWindow = false
     for callback in config.onWindowDetected where await callback.matches(window) {
-        ruleMovesWindow = ruleMovesWindow || callback.run.flatten().contains { $0 is MoveNodeToWorkspaceCommand || $0 is MoveNodeToMonitorCommand }
+        ruleMovesWindow = ruleMovesWindow || callback.movesWindow
         lastExitCode = await callback.run.run(env.withWindowId(window.windowId), io)
         if !callback.checkFurtherCallbacks {
             return (lastExitCode, ruleMovesWindow)

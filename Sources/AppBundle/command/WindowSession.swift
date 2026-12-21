@@ -122,15 +122,23 @@ private struct SavedSession: Codable {
 }
 
 /// Lays out the focused workspace when RSpace starts without a saved session.
-/// Up to three windows share one row. More windows go into a grid, so they don't overlap
-/// like they would in an accordion and don't shrink into narrow columns.
+/// Up to three windows share one row when they fit. More windows go into a grid, so they don't overlap
+/// like they would in an accordion and don't shrink into narrow columns. Windows that still don't fit
+/// go to other workspaces.
 @MainActor
 func arrangeStartupLayout(_ workspace: Workspace) {
     let root = workspace.rootTilingContainer
     root.layout = .tiles
-    let nodes = root.children
-    guard nodes.count > 3 else { return }
-    let columns = Int(Double(nodes.count).squareRoot().rounded(.up))
+    var nodes = root.children
+    let grid = workspace.readableGrid
+    if config.avoidCrowdedWorkspaces {
+        for window in nodes.dropFirst(grid.columns * grid.rows).filterIsInstance(of: Window.self) {
+            placementLearner.moveToWorkspaceWithRoom(window, from: workspace)
+        }
+        nodes = root.children
+    }
+    guard nodes.count > (config.avoidCrowdedWorkspaces ? min(grid.columns, 3) : 3) else { return }
+    let columns = min(Int(Double(nodes.count).squareRoot().rounded(.up)), config.avoidCrowdedWorkspaces ? grid.columns : .max)
     let rows = Int((Double(nodes.count) / Double(columns)).rounded(.up))
     for node in nodes {
         node.unbindFromParent()

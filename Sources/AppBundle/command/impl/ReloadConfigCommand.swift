@@ -52,6 +52,7 @@ struct ReloadConfigResult {
     if parseResult.allowReloadConfig && (allowPartialConfig || parseResult.errors.isEmpty) && !args.dryRun {
         TrayMenuModel.shared.lastReloadConfigContainedWarnings = containsWarnings
         resetHotKeys()
+        let rulesChanged = config.onWindowDetected != parseResult.config.onWindowDetected
         config = parseResult.config
         configUrl = result.configUrl
         let mode = activeMode.map { config.modes[$0] == nil ? mainModeId : $0 }
@@ -59,6 +60,7 @@ struct ReloadConfigResult {
         syncStartAtLogin()
         syncFocusFollowsMouse(config)
         syncConfigFileWatcher()
+        if rulesChanged { await placementLearner.rulesChanged() }
     }
 
     if warningsAsErrors {

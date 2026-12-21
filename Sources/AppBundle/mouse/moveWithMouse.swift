@@ -48,7 +48,7 @@ func moveFloatingWindow(_ window: Window) async throws {
     guard window.isFloating, let currentWorkspace = window.nodeWorkspace, currentWorkspace !== targetWorkspace else { return }
     if isLeftMouseButtonDown { workflow.beginMouseChange() }
     window.bindAsFloatingWindow(to: targetWorkspace)
-    if isLeftMouseButtonDown { placementLearner.recordManualMove(window, to: targetWorkspace) }
+    if isLeftMouseButtonDown { placementLearner.recordManualMove(window, from: currentWorkspace, to: targetWorkspace) }
 }
 
 @MainActor
@@ -78,8 +78,9 @@ private func moveTilingWindow(_ window: Window) {
                 index = 0
             }
             workflow.beginMouseChange()
+            let sourceWorkspace = window.nodeWorkspace
             window.bind(to: parent, adaptiveWeight: WEIGHT_AUTO, index: index)
-            placementLearner.recordManualMove(window, to: targetWorkspace)
+            placementLearner.recordManualMove(window, from: sourceWorkspace, to: targetWorkspace)
         } else if let swapTarget {
             workflow.beginMouseChange()
             swapWindows(mruDominant: window, swapTarget)

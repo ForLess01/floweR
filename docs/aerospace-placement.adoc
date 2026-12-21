@@ -8,20 +8,26 @@ include::util/man-attributes.adoc[]
 == Synopsis
 [verse]
 // tag::synopsis[]
-aerospace placement (list|forget-last|export)
+aerospace placement (list|status|forget-last|reset|export)
 aerospace placement forget [--] <app>
 // end::synopsis[]
 
 == Description
 
 // tag::body[]
-RSpace learns where each app's windows belong from your own moves. When the last three times you moved an app's windows they went to the same workspace, new windows of that app open there, and a short notice tells you so. Only `move-node-to-workspace`, `move-node-to-monitor` and mouse drags to another monitor count. Moves made by `on-window-detected` rules, session restore, scenes, `undo-layout` and the drawer don't.
+RSpace learns where each app's windows belong from what you do. Moving a window to a workspace is the strongest evidence, and working with a window where it is counts too. When most of the evidence for an app points to one workspace, new windows of that app open there, and a short notice tells you so. Evidence fades with time, so new habits replace old ones, and one exception doesn't erase a habit.
 
-Config rules always win: if an `on-window-detected` rule moves an app's new window, RSpace forgets what it learned about that app and stops learning it. Only new windows are placed, never windows that are already open. If you move an automatically placed window away within a minute, twice, RSpace forgets the app.
+Only `move-node-to-workspace`, `move-node-to-monitor` and mouse drags to another monitor count as moves. Moves made by `on-window-detected` rules, session restore, scenes and the drawer don't, and a move that you undo or correct within a minute is taken back.
+
+RSpace also learns how many windows you keep in sight on each display, from the times you take a window out to an empty workspace.
+
+Config rules always win: if an `on-window-detected` rule moves an app's new window, RSpace forgets what it learned about that app and stops learning it. Only new windows are placed, never windows that are already open, and dialogs stay with the window they belong to. If you move an automatically placed window away within a minute, twice, RSpace forgets the app or learns the new place.
 
 `placement list`:: Print one line per learned app: `<app-id> | <app-name> | <workspace>`.
+`placement status`:: Print what RSpace has seen so far: the score of each workspace for each app, and the most windows it keeps in sight on each display.
 `placement forget <app>`:: Forget the app, by bundle id or by name.
 `placement forget-last`:: Forget the most recently learned app. Bind it to a key to undo a placement you didn't want, for example `alt-shift-z = 'placement forget-last'`.
+`placement reset`:: Forget everything RSpace learned, including how many windows you keep in sight.
 `placement export`:: Print the learned placements as `on-window-detected` rules that you can paste into your config.
 
 Learned placements are stored in the RSpace preferences. RSpace never edits your config file.
