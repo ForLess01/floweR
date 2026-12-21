@@ -7,7 +7,7 @@ import Common
 // the next layout gives that tile enough room and takes the space from its siblings.
 
 /// Differences up to this size are rounding, not a minimum size
-private let tileSizeTolerance: CGFloat = 2
+let tileSizeTolerance: CGFloat = 2
 /// Time for asynchronous apps (Electron, etc.) to apply the requested size before it's read back
 private let tileFitCheckDelay: Duration = .milliseconds(300)
 /// Second look before learning a new minimum, for apps that are slow to apply a smaller size

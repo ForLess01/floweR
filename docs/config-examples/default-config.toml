@@ -51,6 +51,12 @@ automatically-unhide-macos-hidden-apps = false
 # Also see: https://nikitabobko.github.io/AeroSpace/guide#dialog-heuristics
 float-windows-without-fullscreen-button = true
 
+# New windows never open on a workspace where some tile would get too small to read.
+# They share a bigger tile or open on another workspace with room.
+# Set to false to always tile them where they open.
+# Also see: https://nikitabobko.github.io/AeroSpace/guide#crowded-workspaces
+avoid-crowded-workspaces = true
+
 # List of workspaces that should stay alive even when they contain no windows,
 # even when they are invisible.
 # This config option is only available since 'config-version = 2'
