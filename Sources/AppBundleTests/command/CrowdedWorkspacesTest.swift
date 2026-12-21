@@ -132,6 +132,21 @@ struct CrowdedWorkspacesTest {
         assertEquals(parseConfig("avoid-crowded-workspaces = false").config.avoidCrowdedWorkspaces, false)
     }
 
+    /// A single readable column, like a portrait display
+    @Test(arguments: [2, 5] as [UInt64])
+    func startupKeepsWindowsReadableInAVerticalLayout(count: UInt64) async {
+        config.defaultRootContainerOrientation = .vertical
+        config.gaps = parseConfig("""
+            [gaps]
+                outer.left = 420
+                outer.right = 420
+            """).config.gaps
+        tiles(1 ... count, in: "1")
+        arrangeStartupLayout(Workspace.get(byName: "1"))
+        for workspace in Workspace.all { await assertReadable(workspace.name) }
+        assertEquals(Workspace.get(byName: "1").allLeafWindowsRecursive.map(\.windowId), [1, 2])
+    }
+
     @Test func startupSpreadsWindowsThatDontFit() async {
         tiles(1 ... 6, in: "1")
         arrangeStartupLayout(Workspace.get(byName: "1"))

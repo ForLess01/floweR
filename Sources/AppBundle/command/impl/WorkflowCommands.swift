@@ -6,9 +6,7 @@ struct UndoLayoutCommand: Command {
 
     func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode {
         guard !serverArgs.isReadOnly else { return .fail(io.err("Can't change layout in read-only mode")) }
-        let result = workflow.undo(io)
-        placementLearner.layoutUndone()
-        return result
+        return placementLearner.takingBackUndoneMoves { workflow.undo(io) }
     }
 }
 

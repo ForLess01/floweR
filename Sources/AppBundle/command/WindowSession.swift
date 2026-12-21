@@ -131,25 +131,30 @@ func arrangeStartupLayout(_ workspace: Workspace) {
     root.layout = .tiles
     var nodes = root.children
     let grid = workspace.readableGrid
+    // The root container lines up columns, or rows when it's vertical
+    let (maxLines, maxPerLine) = root.orientation == .h ? (grid.columns, grid.rows) : (grid.rows, grid.columns)
     if config.avoidCrowdedWorkspaces {
-        for window in nodes.dropFirst(grid.columns * grid.rows).filterIsInstance(of: Window.self) {
+        for window in nodes.dropFirst(maxLines * maxPerLine).filterIsInstance(of: Window.self) {
             placementLearner.moveToWorkspaceWithRoom(window, from: workspace)
         }
         nodes = root.children
     }
-    guard nodes.count > (config.avoidCrowdedWorkspaces ? min(grid.columns, 3) : 3) else { return }
-    let columns = min(Int(Double(nodes.count).squareRoot().rounded(.up)), config.avoidCrowdedWorkspaces ? grid.columns : .max)
-    let rows = Int((Double(nodes.count) / Double(columns)).rounded(.up))
+    guard nodes.count > (config.avoidCrowdedWorkspaces ? min(maxLines, 3) : 3) else { return }
+    var lines = Int(Double(nodes.count).squareRoot().rounded(.up))
+    if config.avoidCrowdedWorkspaces {
+        lines = max(min(lines, maxLines), Int((Double(nodes.count) / Double(maxPerLine)).rounded(.up)))
+    }
+    let perLine = Int((Double(nodes.count) / Double(lines)).rounded(.up))
     for node in nodes {
         node.unbindFromParent()
     }
-    for column in stride(from: 0, to: nodes.count, by: rows).map({ Array(nodes[$0 ..< min($0 + rows, nodes.count)]) }) {
-        if let single = column.singleOrNil() {
+    for line in stride(from: 0, to: nodes.count, by: perLine).map({ Array(nodes[$0 ..< min($0 + perLine, nodes.count)]) }) {
+        if let single = line.singleOrNil() {
             single.bind(to: root, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
             continue
         }
         let container = TilingContainer(parent: root, adaptiveWeight: WEIGHT_AUTO, root.orientation.opposite, .tiles, index: INDEX_BIND_LAST)
-        for node in column {
+        for node in line {
             node.bind(to: container, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
         }
     }

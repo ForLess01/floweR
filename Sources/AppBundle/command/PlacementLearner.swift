@@ -53,6 +53,8 @@ final class PlacementLearner {
         let at: Date
         /// Where the app opened before the move
         let homeBefore: String?
+        /// The automatic placement that the move rejected
+        let rejected: AutoPlacement?
         /// How the move changed each score
         let addedToTarget: Double
         let addedToSource: Double
@@ -126,8 +128,10 @@ final class PlacementLearner {
             source = last.from
         }
         let app = window.app.rawAppBundleId.flatMap { configPlacedApps.contains($0) ? nil : $0 }
-        let placed = autoPlaced.removeValue(forKey: id)
+        let placed = autoPlaced.removeValue(forKey: id).flatMap { now.timeIntervalSince($0.at) <= correctionWindow ? $0 : nil }
+        let rejected = (reverted?.rejected ?? placed).flatMap { $0.workspace == source ? $0 : nil }
         guard source != target.name else {
+            autoPlaced[id] = rejected // Back where RSpace put it
             conclude(app, window.app.name, reverted: reverted)
             return
         }
@@ -137,14 +141,13 @@ final class PlacementLearner {
         var addedToTarget: Double = 0
         if let app {
             if let source {
-                let rejected = placed.map { $0.workspace == source && now.timeIntervalSince($0.at) <= correctionWindow } ?? false
-                let loss = rejected ? lossWhenRejected : lossWhenMovedAway
+                let loss = rejected != nil ? lossWhenRejected : lossWhenMovedAway
                 addedToSource = state.habits.add(-loss * state.habits.score(app: app, workspace: source, now: now), app: app, workspace: source, now: now)
             }
             addedToTarget = state.habits.add(moveScore, app: app, workspace: target.name, now: now)
         }
         lastMoves[id] = ManualMove(
-            app: app, from: source, to: target.name, at: now, homeBefore: app.flatMap(placement)?.workspace,
+            app: app, from: source, to: target.name, at: now, homeBefore: reverted?.homeBefore ?? app.flatMap(placement)?.workspace, rejected: rejected,
             addedToTarget: addedToTarget, addedToSource: addedToSource, votes: votes,
         )
         conclude(app, window.app.name, reverted: reverted)
@@ -170,15 +173,20 @@ final class PlacementLearner {
         conclude(app, window.app.name)
     }
 
-    /// Call after `undo-layout`. The moves it reverted don't count.
-    func layoutUndone() {
-        for (id, move) in lastMoves {
-            guard let window = Window.get(byId: id), let workspace = window.nodeWorkspace, workspace.name != move.to else { continue }
+    /// Runs `undo` and takes back the moves that it reverted
+    func takingBackUndoneMoves<T>(_ undo: () -> T) -> T {
+        func isWhereMoved(_ id: OpaqueWindowId, _ move: ManualMove) -> Bool { Window.get(byId: id)?.nodeWorkspace?.name == move.to }
+        // Windows that already left in some other way have nothing to do with this undo
+        let movesBefore = lastMoves.filter { isWhereMoved($0.key, $0.value) }
+        let result = undo()
+        for (id, move) in movesBefore where !isWhereMoved(id, move) {
+            guard let window = Window.get(byId: id), let workspace = window.nodeWorkspace else { continue }
             lastMoves[id] = nil
             stays[id] = Stay(workspace: workspace.name, since: now())
             takeBack(move)
             conclude(move.app, window.app.name, reverted: move)
         }
+        return result
     }
 
     /// Call after the `on-window-detected` rules changed, so apps whose rule is gone can be learned again

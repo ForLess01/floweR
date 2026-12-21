@@ -88,22 +88,40 @@ struct PlacementLearnerTest {
     @Test func undoneMovesDontTeachAnything() async {
         let windows = openWindows(1 ... 2, in: "1")
         await move(windows[0], to: "8")
-        // What `undo-layout` leaves behind
-        windows[0].bind(to: Workspace.get(byName: "1").rootTilingContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
-        placementLearner.layoutUndone()
+        await run("undo-layout")
+        assertEquals(windows[0].nodeWorkspace?.name, "1")
         assertEquals(placementLearner.statusLines(), [])
         await move(windows[1], to: "8")
         assertEquals(placementLearner.learnedPlacements, [])
     }
 
     @Test func undoingTheMoveThatTaughtAPlacementForgetsIt() async {
-        let windows = openWindows(1 ... 2, in: "1")
-        await move(windows[0], to: "8")
-        await move(windows[1], to: "8")
-        assertEquals(placementLearner.learnedPlacements.map(\.workspace), ["8"])
-        windows[1].bind(to: Workspace.get(byName: "1").rootTilingContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
-        placementLearner.layoutUndone()
+        await learn("8")
+        await run("undo-layout")
         assertEquals(placementLearner.learnedPlacements, [])
+    }
+
+    @Test func undoingSomethingElseKeepsWhatWasLearned() async {
+        let windows = await learn("8")
+        // Something else, like a scene, brings the windows back
+        for window in windows {
+            window.bind(to: Workspace.get(byName: "1").rootTilingContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
+        }
+        await run("layout --window-id 100 v_accordion")
+        await run("undo-layout")
+        assertEquals(placementLearner.learnedPlacements.map(\.workspace), ["8"])
+        assertEquals(placementLearner.statusLines(), ["\(testApp) | opens on 8 | 8: 2.0"])
+    }
+
+    @Test func rejectingAPlacementThroughAnotherWorkspaceStillCounts() async {
+        await learn("8")
+        for id in [10, 11] as [UInt64] {
+            let window = TestWindow.new(id: OpaqueWindowId(id), parent: Workspace.get(byName: "1").rootTilingContainer)
+            await runOnWindowDetected(ifConventional: window)
+            await move(window, to: "7")
+            await move(window, to: "2")
+        }
+        assertEquals(placementLearner.learnedPlacements.map(\.workspace), ["2"])
     }
 
     @Test func goingBackAndForthIsOneDecision() async {
@@ -313,6 +331,10 @@ struct PlacementLearnerTest {
 
 @MainActor private func runPlacement(_ args: String) async -> CmdResult {
     await parseCommand("placement \(args)").cmdOrDie.run(.defaultEnv, .emptyStdin)
+}
+
+@MainActor private func run(_ command: String) async {
+    _ = await parseCommand(command).cmdOrDie.run(.defaultEnv, .emptyStdin)
 }
 
 @MainActor private func openWindows(_ ids: ClosedRange<UInt64>, in workspace: String) -> [TestWindow] {
