@@ -48,6 +48,7 @@ struct CrowdedWorkspacesTest {
                 run = 'move-node-to-workspace 2'
             """
         config.onWindowDetected = parseConfig(rules).config.onWindowDetected
+        _ = Workspace.get(byName: "2") // Empty, but it belongs to the other app
         assertEquals(await open(1 ... 5).last?.nodeWorkspace?.name, "3")
     }
 
@@ -63,6 +64,7 @@ struct CrowdedWorkspacesTest {
             placementLearner.windowUsed(extra)
         }
         assertEquals(placementLearner.learnedPlacements.map(\.workspace), ["8"])
+        assertEquals(placementLearner.statusLines().first?.contains("\(extra.nodeWorkspace.orDie().name):"), false)
     }
 
     @Test func manualMovesAreObeyedAndUseTheBestSpot() async {
