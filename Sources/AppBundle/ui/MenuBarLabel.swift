@@ -50,7 +50,7 @@ struct MenuBarLabel: View {
                     .foregroundStyle(finalColor)
                     .frame(width: itemSize, height: itemSize)
             }
-            let style = style ?? viewModel.experimentalUISettings.displayStyle
+            let style = style ?? viewModel.menuBarSettings.displayStyle
             switch style {
                 case .monospacedText: getText(for: .monospaced)
                 case .systemText: getText(for: .default)

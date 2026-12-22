@@ -36,6 +36,19 @@ struct TrayMenuModelTest {
         assertEquals(TrayMenuModel.shared.workspaces.first { $0.name == "1" }?.apps, [AppBadge(TestApp.shared)])
     }
 
+    @Test func theSettingsPopupFollowsTheConfig() async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "rspace-popup-\(UUID().uuidString).toml")
+        try "config-version = 2\nnotice-position = 'center'\nshow-workspace-notice = false\n[mode.main.binding]\n".write(to: file, atomically: true, encoding: .utf8)
+        let (previousUrl, previousMode, previousSettings) = (configUrl, activeMode, TrayMenuModel.shared.popupSettings)
+        defer {
+            try? FileManager.default.removeItem(at: file)
+            (configUrl, activeMode, TrayMenuModel.shared.popupSettings) = (previousUrl, previousMode, previousSettings)
+        }
+        #expect(await reloadConfig_nonCancellable(args: ReloadConfigCmdArgs(rawArgs: []).with(\.noGui, true), forceConfigUrl: file).isOk)
+        assertEquals(TrayMenuModel.shared.popupSettings.noticePosition, .center)
+        assertEquals(TrayMenuModel.shared.popupSettings.showWorkspaceNotice, false)
+    }
+
     /// macOS gives 16-bit icons, which made the menu bar image opaque in light mode
     @Test func iconsAreSmallBitmapsWithTransparency() throws {
         let icon = AppIcons.icon(AppBadge(bundleId: "com.apple.finder", name: "Finder"))

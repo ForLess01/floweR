@@ -151,21 +151,22 @@ struct NoticeCard: View {
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 16, style: .continuous) }
 }
 
-private struct WorkspaceBadge: View {
+struct WorkspaceBadge: View {
     let name: String
+    var size: CGFloat = 30
 
     var body: some View {
         Text(name)
-            .font(.system(size: 15, weight: .bold, design: .rounded))
+            .font(.system(size: size / 2, weight: .bold, design: .rounded))
             .lineLimit(1)
             .contentTransition(.numericText())
-            .padding(.horizontal, 8)
-            .frame(minWidth: 30, minHeight: 30)
+            .padding(.horizontal, size / 4)
+            .frame(minWidth: size, minHeight: size)
             .background(.primary.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
 
-private struct AppIconView: View {
+struct AppIconView: View {
     let app: AppBadge
     let size: CGFloat
 

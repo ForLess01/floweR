@@ -377,6 +377,16 @@ Windows that are already open aren't moved, for example when you disconnect a mo
 
 To turn it off, add `avoid-crowded-workspaces = false` to your config.
 
+[#menu-bar]
+=== Menu bar
+
+Click the menu bar item to see your workspaces with their apps, and to jump to one of them.
+The Settings page changes the look of the menu bar item, the notices, whether windows open elsewhere when a workspace is full, and whether RSpace opens at login.
+
+Settings that belong to the config are saved in your config file.
+Only the changed option is edited. Comments and everything else stay as they are, and the config is reloaded right away.
+If the file has errors, or RSpace can't change only that option, it shows a message and doesn't save anything.
+
 [#notices]
 === Notices
 
@@ -401,7 +411,7 @@ notice-position = 'top-center' # Default
 
 To turn off the notice about workspace changes, add `show-workspace-notice = false` to your config.
 
-To see app icons in the menu bar too, choose "Square images and app icons" in the experimental UI settings of the menu bar menu.
+To see app icons in the menu bar too, click the menu bar item and choose "Squares with app icons" in Settings.
 
 [#restoring-after-restart]
 === Restoring windows after a restart

@@ -57,6 +57,7 @@ struct ReloadConfigResult {
         let noticeMoved = configUrl != defaultConfigUrl && config.noticePosition != parseResult.config.noticePosition
         config = parseResult.config
         configUrl = result.configUrl
+        TrayMenuModel.shared.popupSettings = PopupSettings(config)
         let mode = activeMode.map { config.modes[$0] == nil ? mainModeId : $0 }
         await activateMode_nonCancellable(mode)
         syncStartAtLogin()

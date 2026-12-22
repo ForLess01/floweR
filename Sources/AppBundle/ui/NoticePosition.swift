@@ -13,6 +13,8 @@ enum NoticePosition: String, CaseIterable, Sendable {
     case bottomCenter = "bottom-center"
     case bottomRight = "bottom-right"
 
+    var title: String { rawValue.replacing("-", with: " ").capitalized(with: nil) }
+
     /// -1 is the left edge, 0 the middle and 1 the right edge
     var horizontal: CGFloat {
         switch self {

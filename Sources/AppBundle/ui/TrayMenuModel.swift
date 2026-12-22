@@ -11,7 +11,8 @@ public final class TrayMenuModel: ObservableObject {
     /// Is "layouting" enabled
     @Published var isEnabled: Bool = true
     @Published var workspaces: [WorkspaceViewModel] = []
-    @Published var experimentalUISettings: ExperimentalUISettings = ExperimentalUISettings()
+    @Published var menuBarSettings: MenuBarSettings = MenuBarSettings()
+    @Published var popupSettings: PopupSettings = PopupSettings(Config())
     @Published var lastReloadConfigContainedWarnings: Bool = false
     @Published var axPermissionStatus: AxPermissionStatus = .waitingWithPrompt
 }
@@ -41,17 +42,10 @@ enum AxPermissionStatus: Equatable {
         .joined(separator: " │ ")
     publish(\.trayText, trayText)
     publish(\.workspaces, Workspace.all.map {
-        let apps = $0.allLeafWindowsRecursive.map { $0.app.name?.takeIf { !$0.isEmpty } }.filterNotNil().toSet()
-        let dash = " - "
-        let suffix = switch true {
-            case !apps.isEmpty: dash + apps.sorted().joinTruncating(separator: ", ", length: 25)
-            case $0.isVisible: dash + $0.workspaceMonitorInfo.name
-            default: ""
-        }
         let hasFullscreenWindows = $0.allLeafWindowsRecursive.contains { $0.isFullscreen }
         return WorkspaceViewModel(
             name: $0.name,
-            suffix: suffix,
+            monitorName: $0.isVisible && sortedMonitors.count > 1 ? $0.workspaceMonitorInfo.name : nil,
             isFocused: focus.workspace == $0,
             isEffectivelyEmpty: $0.isEffectivelyEmpty,
             isVisible: $0.isVisible,
@@ -79,7 +73,8 @@ enum AxPermissionStatus: Equatable {
 
 struct WorkspaceViewModel: Hashable {
     let name: String
-    let suffix: String
+    /// Only when the workspace is on the screen and there are several monitors
+    let monitorName: String?
     let isFocused: Bool
     let isEffectivelyEmpty: Bool
     let isVisible: Bool

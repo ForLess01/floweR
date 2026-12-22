@@ -5,73 +5,7 @@ import SwiftUI
 @MainActor
 public func menuBar(viewModel: TrayMenuModel) -> some Scene { // todo should it be converted to "SwiftUI struct"?
     MenuBarExtra {
-        let shortIdentification = "\(aeroSpaceAppName) v\(aeroSpaceAppVersion) \(gitShortHash)"
-        let identification      = "\(aeroSpaceAppName) v\(aeroSpaceAppVersion) \(gitHash)"
-        Text(shortIdentification)
-        Button("Copy to clipboard") { identification.copyToClipboard() }
-            .keyboardShortcut("C", modifiers: .command)
-        Divider()
-
-        if viewModel.axPermissionStatus == .granted {
-            if let token: RunSessionGuard = .isServerEnabled, viewModel.lastReloadConfigContainedWarnings {
-                Button {
-                    Task.startUnstructured {
-                        try await runLightSession(.menuBarButton, token) {
-                            let args: ReloadConfigCmdArgs = ReloadConfigCmdArgs(rawArgs: []).with(\.warningsAsErrors, true)
-                            _ = await reloadConfig_nonCancellable(args: args)
-                        }
-                    }
-                } label: {
-                    Label("Config contains warnings...", systemImage: "exclamationmark.triangle.fill")
-                }
-                Divider()
-            }
-            if let token: RunSessionGuard = .isServerEnabled {
-                Text("Workspaces:")
-                ForEach(viewModel.workspaces, id: \.name) { workspace in
-                    Button {
-                        Task.startUnstructured {
-                            try await runLightSession(.menuBarButton, token) { _ = Workspace.get(byName: workspace.name).focusWorkspace() }
-                        }
-                    } label: {
-                        Toggle(isOn: .constant(workspace.isFocused)) {
-                            Label {
-                                Text(workspace.name + workspace.suffix).font(.system(.body, design: .monospaced))
-                            } icon: {
-                                if !workspace.apps.isEmpty { Image(nsImage: AppIcons.strip(Array(workspace.apps.prefix(5)))) }
-                            }
-                            .labelStyle(.titleAndIcon)
-                        }
-                    }
-                }
-                Divider()
-                if !serverArgs.isReadOnly {
-                    workflowMenu(token)
-                    Divider()
-                }
-            }
-            Button(viewModel.isEnabled ? "Disable" : "Enable") {
-                Task.startUnstructured {
-                    try await runLightSession(.menuBarButton, .forceRun) {
-                        _ = await EnableCommand(args: EnableCmdArgs(rawArgs: [], targetState: .toggle))
-                            .run(.defaultEnv, .emptyStdin)
-                    }
-                }
-            }.keyboardShortcut("E", modifiers: .command)
-            getExperimentalUISettingsMenu(viewModel: viewModel)
-            openConfigButton()
-            reloadConfigButton(warningsAsErrors: false)
-        } else {
-            Button("\(aeroSpaceAppName) requires accessibility permission to move windows") {
-                viewModel.axPermissionStatus = .waitingWithPrompt
-            }
-        }
-        Button("Quit \(aeroSpaceAppName)") {
-            Task.startUnstructured {
-                terminationHandler?.beforeTermination()
-                terminateApp()
-            }
-        }.keyboardShortcut("Q", modifiers: .command)
+        MenuBarPopup().environmentObject(viewModel)
     } label: {
         switch (viewModel.axPermissionStatus, viewModel.isEnabled) {
             case (.granted, true):
@@ -86,12 +20,13 @@ public func menuBar(viewModel: TrayMenuModel) -> some Scene { // todo should it 
                     .aspectRatio(contentMode: .fit)
         }
     }
+    .menuBarExtraStyle(.window)
 }
 
 @MainActor
-private func workflowMenu(_ token: RunSessionGuard) -> some View {
+func workflowMenu(_ token: RunSessionGuard) -> some View {
     let sceneNames = (try? workflow.sceneNames()) ?? []
-    return Menu("Window Workflow") {
+    return Menu("Layout") {
         Button("Undo Layout Change") {
             runWorkflowFromMenu(UndoLayoutCommand(args: UndoLayoutCmdArgs(rawArgs: [])), token)
         }.disabled(!workflow.canUndo)
@@ -171,16 +106,7 @@ private func runWorkflowFromMenu(_ command: any Command, _ token: RunSessionGuar
 func openConfigButton(showShortcutGroup: Bool = false) -> some View {
     let editor = getTextEditorToOpenConfig()
     let button = Button("Open config in '\(editor.lastPathComponent)'") {
-        let fallbackConfig: URL = FileManager.default.homeDirectoryForCurrentUser.appending(path: configDotfileName)
-        switch findCustomConfigUrl() {
-            case .file(let url):
-                url.open(with: editor)
-            case .noCustomConfigExists:
-                _ = try? FileManager.default.copyItem(atPath: defaultConfigUrl.path, toPath: fallbackConfig.path)
-                fallbackConfig.open(with: editor)
-            case .ambiguousConfigError:
-                fallbackConfig.open(with: editor)
-        }
+        openConfig()
     }.keyboardShortcut(",", modifiers: .command)
     switch showShortcutGroup {
         case true: shortcutGroup(label: Text("⌘ ,"), content: button)
@@ -203,6 +129,21 @@ func reloadConfigButton(showShortcutGroup: Bool = false, warningsAsErrors: Bool)
             case true: shortcutGroup(label: Text("⌘ R"), content: button)
             case false: button
         }
+    }
+}
+
+@MainActor
+func openConfig() {
+    let editor = getTextEditorToOpenConfig()
+    let fallbackConfig: URL = FileManager.default.homeDirectoryForCurrentUser.appending(path: configDotfileName)
+    switch findCustomConfigUrl() {
+        case .file(let url):
+            url.open(with: editor)
+        case .noCustomConfigExists:
+            _ = try? FileManager.default.copyItem(atPath: defaultConfigUrl.path, toPath: fallbackConfig.path)
+            fallbackConfig.open(with: editor)
+        case .ambiguousConfigError:
+            fallbackConfig.open(with: editor)
     }
 }
 
