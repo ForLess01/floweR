@@ -53,6 +53,8 @@ struct ReloadConfigResult {
         TrayMenuModel.shared.lastReloadConfigContainedWarnings = containsWarnings
         resetHotKeys()
         let rulesChanged = config.onWindowDetected != parseResult.config.onWindowDetected
+        // At startup the config changes from the default one to the user's, which isn't a change to show
+        let noticeMoved = configUrl != defaultConfigUrl && config.noticePosition != parseResult.config.noticePosition
         config = parseResult.config
         configUrl = result.configUrl
         let mode = activeMode.map { config.modes[$0] == nil ? mainModeId : $0 }
@@ -60,6 +62,10 @@ struct ReloadConfigResult {
         syncStartAtLogin()
         syncFocusFollowsMouse(config)
         syncConfigFileWatcher()
+        if noticeMoved && !isUnitTest {
+            let position = config.noticePosition.rawValue
+            NoticePanel.shared.show(Notice(content: .message(title: "Notices now appear here", detail: position, app: nil, workspace: nil)))
+        }
         if rulesChanged { await placementLearner.rulesChanged() }
     }
 

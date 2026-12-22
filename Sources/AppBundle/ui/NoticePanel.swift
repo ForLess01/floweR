@@ -2,13 +2,14 @@ import AppKit
 import Common
 import SwiftUI
 
-/// A short notice near the bottom of the focused monitor that closes itself, like the volume HUD.
+/// A short notice on the focused monitor that closes itself, like the volume HUD. The config says where it appears.
 /// It never takes focus or clicks, so it doesn't interrupt anything.
 public final class NoticePanel: NSPanelHud {
     @MainActor public static let shared = NoticePanel()
 
     private let size = NSSize(width: 640, height: 120)
-    private let bottomMargin: CGFloat = 56
+    /// Added to the room for the shadow, which is part of the panel
+    private let margin: CGFloat = 8
     private var queue = NoticeQueue()
     private let model = NoticeModel()
     private var timer: Task<(), Never>?
@@ -30,6 +31,7 @@ public final class NoticePanel: NSPanelHud {
     @MainActor
     private func present() {
         guard let notice = queue.current else { return }
+        if model.position != config.noticePosition { model.position = config.noticePosition }
         moveToFocusedMonitor()
         orderFrontRegardless()
         withAnimation(model.notice == nil ? NoticeMotion.enter(notice) : NoticeMotion.change) { model.notice = notice }
@@ -50,8 +52,7 @@ public final class NoticePanel: NSPanelHud {
     private func moveToFocusedMonitor() {
         let id = globalFocus.workspace.workspaceMonitorInfo.monitorAppKitNsScreenScreensId
         guard let screen = NSScreen.screens.getOrNil(atIndex: id - 1) ?? NSScreen.screens.first else { return }
-        let area = screen.visibleFrame
-        let frame = NSRect(origin: NSPoint(x: area.midX - size.width / 2, y: area.minY + bottomMargin), size: size)
+        let frame = model.position.frame(size, in: screen.visibleFrame, margin: margin)
         if frame != self.frame { setFrame(frame, display: true) }
     }
 }
@@ -59,13 +60,16 @@ public final class NoticePanel: NSPanelHud {
 @MainActor
 final class NoticeModel: ObservableObject {
     @Published var notice: Notice?
+    @Published var position: NoticePosition = .topCenter
 }
 
 /// Fast at the start and soft at the end. Leaving is faster than entering.
 @MainActor
 private enum NoticeMotion {
     static let fade: AnyTransition = unsafe .opacity
-    static let rise: AnyTransition = fade.combined(with: .scale(scale: 0.96, anchor: .bottom)).combined(with: .offset(y: 10))
+    static func slide(_ position: NoticePosition) -> AnyTransition {
+        fade.combined(with: .scale(scale: 0.96, anchor: position.anchor)).combined(with: .offset(position.enterOffset))
+    }
     static let pop: AnyTransition = fade.combined(with: .scale(scale: 0.85))
 
     static let exitSeconds: TimeInterval = 0.14
@@ -81,13 +85,13 @@ struct NoticeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ZStack(alignment: .bottom) {
+        ZStack(alignment: model.position.alignment) {
             Color.clear
             if let notice = model.notice {
-                NoticeCard(notice: notice).transition(reduceMotion ? NoticeMotion.fade : NoticeMotion.rise)
+                NoticeCard(notice: notice).transition(reduceMotion ? NoticeMotion.fade : NoticeMotion.slide(model.position))
             }
         }
-        .padding(.bottom, 24) // Room for the shadow
+        .padding(24) // Room for the shadow
     }
 }
 

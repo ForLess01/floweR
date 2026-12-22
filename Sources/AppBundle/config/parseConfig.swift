@@ -148,6 +148,7 @@ private let configParser: [String: any ParserProtocol<Config>] = [
     "automatically-unhide-macos-hidden-apps": Parser(\.automaticallyUnhideMacosHiddenApps, parseBool),
     "float-windows-without-fullscreen-button": Parser(\.floatWindowsWithoutFullscreenButton, parseBool),
     "show-workspace-notice": Parser(\.showWorkspaceNotice, parseBool),
+    "notice-position": Parser(\.noticePosition, parseNoticePosition),
     "avoid-crowded-workspaces": Parser(\.avoidCrowdedWorkspaces, parseBool),
     "accordion-padding": Parser(\.accordionPadding, parseInt),
     persistentWorkspacesKey: Parser(\.persistentWorkspaces, parsePersistentWorkspaces),
@@ -423,6 +424,15 @@ private func parseDefaultContainerOrientation(_ raw: OrderedJson, _ backtrace: C
     parseString(raw, backtrace).flatMap {
         DefaultContainerOrientation(rawValue: $0)
             .toResult(.init(backtrace, "Can't parse default container orientation '\($0)'"))
+    }
+}
+
+private func parseNoticePosition(_ raw: OrderedJson, _ backtrace: ConfigBacktrace) -> ResOrConfigParseDiagnostic<NoticePosition> {
+    parseString(raw, backtrace).flatMap {
+        NoticePosition(rawValue: $0).toResult(.init(
+            backtrace,
+            "Can't parse notice position '\($0)'. Possible values: \(NoticePosition.allCases.map(\.rawValue).joined(separator: ", "))",
+        ))
     }
 }
 

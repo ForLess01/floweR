@@ -384,6 +384,21 @@ When you switch workspaces, a short notice shows the workspace name and the icon
 RSpace also shows a notice when it learns or forgets where an app opens, and when it opens a window on another workspace because yours is full.
 Notices appear on the focused monitor, never take focus or clicks, and follow the "Reduce motion" setting of macOS.
 
+To choose where they appear, set `notice-position` in your config.
+When you reload the config, a notice shows the new place.
+
+[source,toml]
+----
+notice-position = 'top-center' # Default
+----
+
+[cols="1,1,1"]
+|===
+|`top-left` |`top-center` |`top-right`
+|`center-left` |`center` |`center-right`
+|`bottom-left` |`bottom-center` |`bottom-right`
+|===
+
 To turn off the notice about workspace changes, add `show-workspace-notice = false` to your config.
 
 To see app icons in the menu bar too, choose "Square images and app icons" in the experimental UI settings of the menu bar menu.

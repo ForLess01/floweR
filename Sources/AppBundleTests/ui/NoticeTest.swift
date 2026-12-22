@@ -1,5 +1,6 @@
 @testable import AppBundle
 import Common
+import CoreGraphics
 import Testing
 
 struct NoticeQueueTest {
@@ -56,5 +57,35 @@ struct NoticeQueueTest {
     @Test func workspaceNoticeOption() {
         assertEquals(parseConfig("").config.showWorkspaceNotice, true)
         assertEquals(parseConfig("show-workspace-notice = false").config.showWorkspaceNotice, false)
+    }
+
+    @MainActor
+    @Test func everyNoticePositionCanBeConfigured() {
+        assertEquals(parseConfig("").config.noticePosition, .topCenter)
+        for position in NoticePosition.allCases {
+            let parsed = parseConfig("notice-position = '\(position.rawValue)'")
+            assertEquals(parsed.errors.count, 0)
+            assertEquals(parsed.config.noticePosition, position)
+        }
+        let wrong = parseConfig("notice-position = 'top'")
+        assertEquals(wrong.errors.count, 1)
+        assertEquals(wrong.config.noticePosition, .topCenter)
+    }
+
+    /// AppKit coordinates: y grows upwards
+    @Test func noticesGoToCentersAndCorners() {
+        let area = CGRect(x: 100, y: 50, width: 1000, height: 800)
+        func origin(_ position: NoticePosition) -> CGPoint {
+            position.frame(CGSize(width: 200, height: 100), in: area, margin: 10).origin
+        }
+        assertEquals(origin(.topLeft), CGPoint(x: 110, y: 740))
+        assertEquals(origin(.topCenter), CGPoint(x: 500, y: 740))
+        assertEquals(origin(.topRight), CGPoint(x: 890, y: 740))
+        assertEquals(origin(.centerLeft), CGPoint(x: 110, y: 400))
+        assertEquals(origin(.center), CGPoint(x: 500, y: 400))
+        assertEquals(origin(.centerRight), CGPoint(x: 890, y: 400))
+        assertEquals(origin(.bottomLeft), CGPoint(x: 110, y: 60))
+        assertEquals(origin(.bottomCenter), CGPoint(x: 500, y: 60))
+        assertEquals(origin(.bottomRight), CGPoint(x: 890, y: 60))
     }
 }

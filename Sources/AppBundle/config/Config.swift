@@ -47,6 +47,7 @@ struct Config: Withable {
     var automaticallyUnhideMacosHiddenApps: Bool = false
     var floatWindowsWithoutFullscreenButton: Bool = true
     var showWorkspaceNotice: Bool = true
+    var noticePosition: NoticePosition = .topCenter
     var avoidCrowdedWorkspaces: Bool = true
     var accordionPadding: Int = 30
     var enableNormalizationOppositeOrientationForNestedContainers: Bool = true

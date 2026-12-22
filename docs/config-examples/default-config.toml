@@ -60,6 +60,12 @@ avoid-crowded-workspaces = true
 # Show a short notice with the workspace name and its app icons when you switch workspaces
 show-workspace-notice = true
 
+# Where notices appear on the focused monitor
+# Possible values: top-left,    top-center,    top-right,
+#                  center-left, center,        center-right,
+#                  bottom-left, bottom-center, bottom-right
+notice-position = 'top-center'
+
 # List of workspaces that should stay alive even when they contain no windows,
 # even when they are invisible.
 # This config option is only available since 'config-version = 2'
