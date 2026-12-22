@@ -57,6 +57,9 @@ float-windows-without-fullscreen-button = true
 # Also see: https://nikitabobko.github.io/AeroSpace/guide#crowded-workspaces
 avoid-crowded-workspaces = true
 
+# Show a short notice with the workspace name and its app icons when you switch workspaces
+show-workspace-notice = true
+
 # List of workspaces that should stay alive even when they contain no windows,
 # even when they are invisible.
 # This config option is only available since 'config-version = 2'

@@ -377,6 +377,15 @@ Windows that are already open aren't moved, for example when you disconnect a mo
 
 To turn it off, add `avoid-crowded-workspaces = false` to your config.
 
+[#notices]
+=== Notices
+
+When you switch workspaces, a short notice shows the workspace name and the icons of its apps.
+RSpace also shows a notice when it learns or forgets where an app opens, and when it opens a window on another workspace because yours is full.
+Notices appear on the focused monitor, never take focus or clicks, and follow the "Reduce motion" setting of macOS.
+
+To turn off the notice about workspace changes, add `show-workspace-notice = false` to your config.
+
 [#restoring-after-restart]
 === Restoring windows after a restart
 

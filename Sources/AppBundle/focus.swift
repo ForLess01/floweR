@@ -173,6 +173,9 @@ extension Workspace {
         workspace: newWorkspace,
         prevWorkspace: oldWorkspace,
     ))
+    if config.showWorkspaceNotice && !isUnitTest {
+        NoticePanel.shared.show(Notice(content: .workspace(name: newWorkspace, apps: focus.workspace.appBadges)))
+    }
     if let exec = config.execOnWorkspaceChange.first {
         let process = Process()
         process.executableURL = URL(filePath: exec)

@@ -20,6 +20,8 @@ final class PlacementLearner {
         let app: String
         let appName: String
         let workspace: String
+
+        var badge: AppBadge { AppBadge(bundleId: app, name: appName) }
     }
 
     private struct State: Codable {
@@ -244,9 +246,9 @@ final class PlacementLearner {
                 if let home {
                     let learned = Placement(app: app, appName: appName ?? app, workspace: home)
                     state.placements.append(learned)
-                    notify("\(learned.appName) now opens on workspace \(home)" + undoHint)
+                    notify("\(learned.appName) now opens on workspace \(home)", detail: undoHint, app: learned.badge, workspace: home)
                 } else if let old {
-                    notify("RSpace forgot where \(old.appName) opens")
+                    notify("RSpace forgot where \(old.appName) opens", app: old.badge)
                 }
             }
         }
@@ -314,7 +316,8 @@ final class PlacementLearner {
         }
         moveToWorkspaceWithRoom(window, from: home)
         guard let opened = window.nodeWorkspace, opened !== home else { return }
-        notify("Workspace \(home.name) is full · \(window.app.name ?? "The new window") opened on \(opened.name)")
+        let app = AppBadge(window.app)
+        notify("Workspace \(home.name) is full", detail: "\(app.name) opened on \(opened.name)", app: app, workspace: opened.name)
     }
 
     /// In order: other workspaces where the user keeps this app, empty workspaces, and the least busy one with room.
@@ -379,7 +382,7 @@ final class PlacementLearner {
         state.habits.forget(app: match.app)
         lastMoves = lastMoves.filter { $0.value.app != match.app }
         persist()
-        notify("RSpace forgot where \(forgotten.appName) opens")
+        notify("RSpace forgot where \(forgotten.appName) opens", app: forgotten.badge)
         return forgotten
     }
 
@@ -447,16 +450,17 @@ final class PlacementLearner {
         }
     }
 
-    private func notify(_ text: String) {
-        lastNotice = text
-        if !isUnitTest { NoticePanel.shared.show(text) }
+    private func notify(_ title: String, detail: String? = nil, app: AppBadge? = nil, workspace: String? = nil) {
+        let notice = Notice(content: .message(title: title, detail: detail, app: app, workspace: workspace))
+        lastNotice = notice.text
+        if !isUnitTest { NoticePanel.shared.show(notice) }
     }
 
-    private var undoHint: String {
+    private var undoHint: String? {
         let binding = config.modes[mainModeId]?.bindings.values.first { binding in
             binding.commands.shellOfCommandsDescription == "placement forget-last"
         }
-        return binding.map { " · \($0.descriptionWithKeyNotation) to undo" } ?? ""
+        return binding.map { "\($0.descriptionWithKeyNotation) to undo" }
     }
 }
 
