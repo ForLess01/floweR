@@ -25,7 +25,12 @@ enum AxPermissionStatus: Equatable {
 @MainActor func updateTrayText() {
     let sortedMonitors = globalSortedMonitorInfos
     let focus = globalFocus
-    TrayMenuModel.shared.trayText = (activeMode?.takeIf { $0 != mainModeId }?.first.map { "(\($0.uppercased())) " } ?? "") +
+    let model = TrayMenuModel.shared
+    // This runs on every refresh. Publishing an equal value would still redraw the menu bar item.
+    func publish<T: Equatable>(_ path: ReferenceWritableKeyPath<TrayMenuModel, T>, _ value: T) {
+        if model[keyPath: path] != value { model[keyPath: path] = value }
+    }
+    let trayText = (activeMode?.takeIf { $0 != mainModeId }?.first.map { "(\($0.uppercased())) " } ?? "") +
         sortedMonitors
         .lazy
         .map {
@@ -34,7 +39,8 @@ enum AxPermissionStatus: Equatable {
             return ($0.visibleWorkspace == focus.workspace && sortedMonitors.count > 1 ? "*" : "") + visibleWorkspaceName
         }
         .joined(separator: " │ ")
-    TrayMenuModel.shared.workspaces = Workspace.all.map {
+    publish(\.trayText, trayText)
+    publish(\.workspaces, Workspace.all.map {
         let apps = $0.allLeafWindowsRecursive.map { $0.app.name?.takeIf { !$0.isEmpty } }.filterNotNil().toSet()
         let dash = " - "
         let suffix = switch true {
@@ -50,8 +56,9 @@ enum AxPermissionStatus: Equatable {
             isEffectivelyEmpty: $0.isEffectivelyEmpty,
             isVisible: $0.isVisible,
             hasFullscreenWindows: hasFullscreenWindows,
+            apps: $0.appBadges,
         )
-    }
+    })
     var items = sortedMonitors.map {
         let hasFullscreenWindows = $0.visibleWorkspace.allLeafWindowsRecursive.contains { $0.isFullscreen }
         return TrayItem(
@@ -67,7 +74,7 @@ enum AxPermissionStatus: Equatable {
     if let mode {
         items.insert(mode, at: 0)
     }
-    TrayMenuModel.shared.trayItems = items
+    publish(\.trayItems, items)
 }
 
 struct WorkspaceViewModel: Hashable {
@@ -77,6 +84,7 @@ struct WorkspaceViewModel: Hashable {
     let isEffectivelyEmpty: Bool
     let isVisible: Bool
     let hasFullscreenWindows: Bool
+    let apps: [AppBadge]
 }
 
 enum TrayItemType: String, Hashable {

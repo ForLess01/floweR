@@ -35,7 +35,12 @@ public func menuBar(viewModel: TrayMenuModel) -> some Scene { // todo should it 
                         }
                     } label: {
                         Toggle(isOn: .constant(workspace.isFocused)) {
-                            Text(workspace.name + workspace.suffix).font(.system(.body, design: .monospaced))
+                            Label {
+                                Text(workspace.name + workspace.suffix).font(.system(.body, design: .monospaced))
+                            } icon: {
+                                if !workspace.apps.isEmpty { Image(nsImage: AppIcons.strip(Array(workspace.apps.prefix(5)))) }
+                            }
+                            .labelStyle(.titleAndIcon)
                         }
                     }
                 }
@@ -128,10 +133,17 @@ private func workflowMenu(_ token: RunSessionGuard) -> some View {
                 Text("Nothing learned yet")
             }
             ForEach(placements.reversed(), id: \.app) { placement in
-                Button("Forget \(placement.appName) on Workspace \(placement.workspace)") {
+                Button {
                     runWorkflowFromMenu(PlacementCommand(args: PlacementCmdArgs(rawArgs: [])
                         .with(\.action, .initialized(.forget))
                         .with(\.app, placement.app)), token)
+                } label: {
+                    Label {
+                        Text("Forget \(placement.appName) on Workspace \(placement.workspace)")
+                    } icon: {
+                        Image(nsImage: AppIcons.strip([placement.badge]))
+                    }
+                    .labelStyle(.titleAndIcon)
                 }
             }
         }

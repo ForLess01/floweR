@@ -13,6 +13,8 @@ struct MenuBarLabel: View {
     let itemSize = CGFloat(40)
     let itemBorderSize = CGFloat(3)
     let itemCornerRadius = CGFloat(6)
+    /// The menu bar is short on MacBooks with a notch
+    let maxAppIcons = 4
 
     private var finalColor: Color {
         return color ?? (menuColorScheme == .dark ? Color.white : Color.black)
@@ -53,6 +55,7 @@ struct MenuBarLabel: View {
                 case .monospacedText: getText(for: .monospaced)
                 case .systemText: getText(for: .default)
                 case .squares: squares
+                case .appIcons: squaresWithApps
                 case .i3:
                     squares
                     let workspaces = viewModel.workspaces.filter { !$0.isEffectivelyEmpty && !$0.isVisible }
@@ -91,6 +94,27 @@ struct MenuBarLabel: View {
             itemView(for: item)
             if item.type == .mode {
                 modeSeparator(with: .monospaced)
+            }
+        }
+    }
+
+    /// The visible workspace of each monitor followed by the icons of its apps
+    private var squaresWithApps: some View {
+        ForEach(viewModel.trayItems, id: \.id) { item in
+            itemView(for: item)
+            if item.type == .mode {
+                modeSeparator(with: .monospaced)
+            } else {
+                let apps = viewModel.workspaces.first { $0.name == item.name }?.apps ?? []
+                ForEach(apps.prefix(maxAppIcons)) { app in
+                    Image(nsImage: AppIcons.icon(app)).resizable().interpolation(.high).frame(width: itemSize, height: itemSize)
+                }
+                .opacity(item.isActive ? 1 : 0.6)
+                if apps.count > maxAppIcons {
+                    Text("+\(apps.count - maxAppIcons)")
+                        .font(.system(size: 24, weight: .semibold, design: .rounded))
+                        .foregroundStyle(finalColor)
+                }
             }
         }
     }

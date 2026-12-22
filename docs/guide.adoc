@@ -386,6 +386,8 @@ Notices appear on the focused monitor, never take focus or clicks, and follow th
 
 To turn off the notice about workspace changes, add `show-workspace-notice = false` to your config.
 
+To see app icons in the menu bar too, choose "Square images and app icons" in the experimental UI settings of the menu bar menu.
+
 [#restoring-after-restart]
 === Restoring windows after a restart
 
