@@ -36,6 +36,9 @@ If you only plan to build the debug version of AeroSpace, you can run it from th
     -   Identity Type: `Self-Signed Root`
     -   Certificate Type: `Code Signing`
 
+To build and install RSpace on your own Mac, run `script/install-local.sh <version> --install`.
+It signs every version with the same certificate from your keychain, so macOS keeps the Accessibility permission.
+
 ## 3. Entry point scripts
 
 **Debug build**
