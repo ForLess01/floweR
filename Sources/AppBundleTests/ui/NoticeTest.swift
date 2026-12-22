@@ -1,6 +1,6 @@
 @testable import AppBundle
 import Common
-import CoreGraphics
+import SwiftUI
 import Testing
 
 struct NoticeQueueTest {
@@ -87,5 +87,14 @@ struct NoticeQueueTest {
         assertEquals(origin(.bottomLeft), CGPoint(x: 110, y: 60))
         assertEquals(origin(.bottomCenter), CGPoint(x: 500, y: 60))
         assertEquals(origin(.bottomRight), CGPoint(x: 890, y: 60))
+    }
+
+    /// A hosting view as the content view resizes the window by itself, which crashed the app
+    @MainActor
+    @Test func theNoticeViewCantResizeItsPanel() throws {
+        let content = try #require(NoticePanel.shared.contentView)
+        #expect(!(content is NSHostingView<NoticeView>))
+        #expect(content.subviews.first is NSHostingView<NoticeView>)
+        assertEquals(content.frame.size, CGSize(width: 640, height: 120))
     }
 }

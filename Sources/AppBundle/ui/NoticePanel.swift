@@ -20,7 +20,14 @@ public final class NoticePanel: NSPanelHud {
         hasShadow = false // The card draws its own, because the window is bigger than the card
         let hostingView = NSHostingView(rootView: NoticeView(model: model))
         hostingView.sizingOptions = []
-        contentView = hostingView
+        // Never make the hosting view the content view itself. In a SwiftUI app it then resizes the window to fit
+        // the card, even without sizing options, and AppKit crashes the app when that repeats in one layout pass.
+        let container = NSView(frame: NSRect(origin: .zero, size: size))
+        hostingView.frame = container.bounds
+        hostingView.autoresizingMask = [.width, .height]
+        container.addSubview(hostingView)
+        setContentSize(size)
+        contentView = container
     }
 
     @MainActor
