@@ -148,6 +148,7 @@ private let configParser: [String: any ParserProtocol<Config>] = [
     "automatically-unhide-macos-hidden-apps": Parser(\.automaticallyUnhideMacosHiddenApps, parseBool),
     "float-windows-without-fullscreen-button": Parser(\.floatWindowsWithoutFullscreenButton, parseBool),
     "show-workspace-notice": Parser(\.showWorkspaceNotice, parseBool),
+    "show-floating-windows-indicator": Parser(\.showFloatingWindowsIndicator, parseBool),
     "notice-position": Parser(\.noticePosition, parseNoticePosition),
     "avoid-crowded-workspaces": Parser(\.avoidCrowdedWorkspaces, parseBool),
     "accordion-padding": Parser(\.accordionPadding, parseInt),

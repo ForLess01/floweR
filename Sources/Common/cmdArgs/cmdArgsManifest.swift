@@ -17,6 +17,7 @@ public enum CmdKind: String, CaseIterable, Equatable, Sendable {
     case flattenWorkspaceTree = "flatten-workspace-tree"
     case focus
     case focusBackAndForth = "focus-back-and-forth"
+    case focusFloating = "focus-floating"
     case focusMonitor = "focus-monitor"
     case fullscreen
     case joinWith = "join-with"
@@ -88,6 +89,8 @@ func initSubcommands() -> [String: any SubCommandParserProtocol] {
                 result[kind.rawValue] = SubCommandParser(parseFocusCmdArgs)
             case .focusBackAndForth:
                 result[kind.rawValue] = SubCommandParser(FocusBackAndForthCmdArgs.init)
+            case .focusFloating:
+                result[kind.rawValue] = SubCommandParser(FocusFloatingCmdArgs.init)
             case .focusMonitor:
                 result[kind.rawValue] = SubCommandParser(parseFocusMonitorCmdArgs)
             case .fullscreen:

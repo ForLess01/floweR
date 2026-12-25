@@ -34,6 +34,8 @@ extension CmdArgs {
                 command = FocusCommand(args: self as! FocusCmdArgs)
             case .focusBackAndForth:
                 command = FocusBackAndForthCommand(args: self as! FocusBackAndForthCmdArgs)
+            case .focusFloating:
+                command = FocusFloatingCommand(args: self as! FocusFloatingCmdArgs)
             case .focusMonitor:
                 command = FocusMonitorCommand(args: self as! FocusMonitorCmdArgs)
             case .fullscreen:

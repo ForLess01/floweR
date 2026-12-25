@@ -30,6 +30,9 @@ func workflowMenu(_ token: RunSessionGuard) -> some View {
         Button("Undo Layout Change") {
             runWorkflowFromMenu(UndoLayoutCommand(args: UndoLayoutCmdArgs(rawArgs: [])), token)
         }.disabled(!workflow.canUndo)
+        Button("Bring Floating Window to Front") {
+            runWorkflowFromMenu(FocusFloatingCommand(args: FocusFloatingCmdArgs(rawArgs: [])), token)
+        }.disabled(!globalFocus.workspace.existingFloatingWindows.contains { $0.lifeStatus.isInhabited })
         Menu("Work Scenes") {
             Button("Save Current Layout") {
                 let names = Set(sceneNames)

@@ -3,6 +3,7 @@ struct PopupSettings: Equatable {
     var startAtLogin: Bool
     var avoidCrowdedWorkspaces: Bool
     var showWorkspaceNotice: Bool
+    var showFloatingWindowsIndicator: Bool
     var noticePosition: NoticePosition
 }
 
@@ -11,6 +12,7 @@ extension PopupSettings {
         startAtLogin = config.startAtLogin
         avoidCrowdedWorkspaces = config.avoidCrowdedWorkspaces
         showWorkspaceNotice = config.showWorkspaceNotice
+        showFloatingWindowsIndicator = config.showFloatingWindowsIndicator
         noticePosition = config.noticePosition
     }
 }

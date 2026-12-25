@@ -104,6 +104,13 @@ include::./aerospace-focus-back-and-forth.adoc[tags=synopsis]
 include::./aerospace-focus-back-and-forth.adoc[tags=purpose]
 include::./aerospace-focus-back-and-forth.adoc[tags=body]
 
+== focus-floating
+----
+include::aerospace-focus-floating.adoc[tags=synopsis]
+----
+include::aerospace-focus-floating.adoc[tags=purpose]
+include::aerospace-focus-floating.adoc[tags=body]
+
 == focus-monitor
 ----
 include::aerospace-focus-monitor.adoc[tags=synopsis]

@@ -164,6 +164,17 @@ private struct WorkspaceRow: View {
             ForEach(workspace.apps.prefix(maxIcons)) { AppIconView(app: $0, size: 20) }
             Text(title).lineLimit(1).truncationMode(.tail).foregroundStyle(workspace.apps.isEmpty ? .secondary : .primary)
             Spacer(minLength: 0)
+            if workspace.floatingCount > 0 {
+                HStack(spacing: 3) {
+                    Image(systemName: "macwindow.on.rectangle")
+                    if workspace.floatingCount > 1 {
+                        Text("\(workspace.floatingCount)").monospacedDigit()
+                    }
+                }
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(.secondary)
+                .help("\(workspace.floatingCount) floating \(workspace.floatingCount == 1 ? "window" : "windows")")
+            }
             if let monitor = workspace.monitorName {
                 Text(monitor).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
@@ -193,6 +204,7 @@ private struct SettingsPage: View {
                 .fixedSize()
             }
             toggle("Notice when switching workspaces", "show-workspace-notice", \.showWorkspaceNotice)
+            toggle("Indicator for hidden floating windows", "show-floating-windows-indicator", \.showFloatingWindowsIndicator)
             row("Notice position") {
                 NoticePositionPicker(selection: viewModel.popupSettings.noticePosition) { save("notice-position", .string($0.rawValue)) }
             }

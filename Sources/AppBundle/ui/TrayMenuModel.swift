@@ -50,6 +50,7 @@ enum AxPermissionStatus: Equatable {
             isEffectivelyEmpty: $0.isEffectivelyEmpty,
             isVisible: $0.isVisible,
             hasFullscreenWindows: hasFullscreenWindows,
+            floatingCount: $0.existingFloatingWindows.count(where: { $0.lifeStatus.isInhabited }),
             apps: $0.appBadges,
         )
     })
@@ -79,6 +80,7 @@ struct WorkspaceViewModel: Hashable {
     let isEffectivelyEmpty: Bool
     let isVisible: Bool
     let hasFullscreenWindows: Bool
+    let floatingCount: Int
     let apps: [AppBadge]
 }
 

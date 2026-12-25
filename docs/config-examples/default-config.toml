@@ -47,7 +47,8 @@ on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 automatically-unhide-macos-hidden-apps = false
 
 # Windows without a fullscreen button (settings panes, utilities) are floated by default.
-# Set to false to tile them, so they can't overlap other windows. Real dialogs (file pickers, alerts) still float.
+# Set to false to tile resizable windows without a fullscreen button, while keeping fixed-size windows,
+# modal dialogs, and real dialogs (file pickers, alerts) floating.
 # Also see: https://nikitabobko.github.io/AeroSpace/guide#dialog-heuristics
 float-windows-without-fullscreen-button = true
 
@@ -59,6 +60,10 @@ avoid-crowded-workspaces = true
 
 # Show a short notice with the workspace name and its app icons when you switch workspaces
 show-workspace-notice = true
+
+# Show a clickable floating pill when a floating window or alert is covered behind another window,
+# and notify when a background floating window opens behind the current one
+show-floating-windows-indicator = true
 
 # Where notices appear on the focused monitor
 # Possible values: top-left,    top-center,    top-right,

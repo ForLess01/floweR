@@ -49,12 +49,22 @@ struct ConfigEditorTest {
         let toml = try String(contentsOf: defaultConfigUrl, encoding: .utf8)
         let changes: [(String, ConfigOptionValue)] = [
             ("start-at-login", .bool(true)), ("avoid-crowded-workspaces", .bool(false)),
-            ("show-workspace-notice", .bool(false)), ("notice-position", .string("bottom-left")),
+            ("show-workspace-notice", .bool(false)), ("show-floating-windows-indicator", .bool(false)),
+            ("notice-position", .string("bottom-left")),
         ]
         let result = try changes.reduce(toml) { try setConfigOption($1.0, to: $1.1, in: $0).get() }
         let parsed = parseConfig(result)
         assertEquals(parsed.errors.count, 0)
-        assertEquals(PopupSettings(parsed.config), PopupSettings(startAtLogin: true, avoidCrowdedWorkspaces: false, showWorkspaceNotice: false, noticePosition: .bottomLeft))
+        assertEquals(
+            PopupSettings(parsed.config),
+            PopupSettings(
+                startAtLogin: true,
+                avoidCrowdedWorkspaces: false,
+                showWorkspaceNotice: false,
+                showFloatingWindowsIndicator: false,
+                noticePosition: .bottomLeft,
+            ),
+        )
         assertEquals(result.split(separator: "\n").count, toml.split(separator: "\n").count)
     }
 

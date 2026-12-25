@@ -31,7 +31,10 @@ func runHeavyCompleteRefreshSession(
 ) async {
     let state = signposter.beginInterval(#function, "event: \(event) axTaskLocalAppThreadToken: \(axTaskLocalAppThreadToken?.idForDebug)")
     defer { signposter.endInterval(#function, state) }
-    if !TrayMenuModel.shared.isEnabled { return }
+    if !TrayMenuModel.shared.isEnabled {
+        FloatingWindowsPanel.shared.hideImmediately()
+        return
+    }
     let res = await Result {
         try await $refreshSessionEvent.withValue(event) {
             let nativeFocused = try await getNativeFocusedWindow(.cancellable)
@@ -48,6 +51,7 @@ func runHeavyCompleteRefreshSession(
             SecureInputPanel.shared.refresh()
             try await normalizeLayoutReason()
             if shouldLayoutWorkspaces { try await layoutWorkspaces() }
+            FloatingWindowsPanel.shared.scheduleRefresh()
             windowSession.scheduleSave()
             if let focused = globalFocus.windowOrNil { placementLearner.windowUsed(focused) }
         }
@@ -86,6 +90,7 @@ func runLightSession<T>(
         if focusBefore != focusAfter {
             focusAfter?.nativeFocus() // syncFocusToMacOs
         }
+        FloatingWindowsPanel.shared.scheduleRefresh()
         if !event.isFocusFollowsMouse { scheduleCancellableCompleteRefreshSession(event) }
         return result
     }
@@ -149,7 +154,10 @@ private func refresh() async throws {
 func refreshObs(_: AXObserver, _: AXUIElement, notif: CFString, _: UnsafeMutableRawPointer?) {
     let notif = notif as String
     Task.startUnstructured { @MainActor in
-        if !TrayMenuModel.shared.isEnabled { return }
+        if !TrayMenuModel.shared.isEnabled {
+        FloatingWindowsPanel.shared.hideImmediately()
+        return
+    }
         scheduleCancellableCompleteRefreshSession(.ax(notif))
     }
 }

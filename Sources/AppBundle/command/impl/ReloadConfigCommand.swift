@@ -67,6 +67,7 @@ struct ReloadConfigResult {
             let position = config.noticePosition.rawValue
             NoticePanel.shared.show(Notice(content: .message(title: "Notices now appear here", detail: position, app: nil, workspace: nil)))
         }
+        FloatingWindowsPanel.shared.scheduleRefresh()
         if rulesChanged { await placementLearner.rulesChanged() }
     }
 

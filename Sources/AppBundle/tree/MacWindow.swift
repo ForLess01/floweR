@@ -183,7 +183,7 @@ final class MacWindow: Window {
             // Just a small optimization to avoid unnecessary AX calls for non floating windows
             // Tiling windows should be unhidden with layoutRecursive anyway
             case .floatingWindow:
-                let workspaceRect = nodeWorkspace.workspaceMonitorInfo.rect
+                let workspaceRect = nodeWorkspace.workspaceMonitorInfo.visibleRect
                 var newX = workspaceRect.topLeftX + workspaceRect.width * prevUnhiddenProportionalPositionInsideWorkspaceRect.x
                 var newY = workspaceRect.topLeftY + workspaceRect.height * prevUnhiddenProportionalPositionInsideWorkspaceRect.y
                 // todo we probably should replace lastFloatingSize with proper floating window sizing
@@ -298,9 +298,71 @@ private func runOnWindowDetectedWithoutUndo(_ window: Window) async {
                 mayPlace: !isStartup,
                 isDialog: isDialog,
             )
+            if !isStartup && !isUnitTest && window.isFloating && config.showFloatingWindowsIndicator {
+                scheduleHiddenFloatingNoticeCheck(window)
+            }
         case .macosPopupWindowsContainer, nil:
             break
     }
+}
+
+@MainActor
+private func scheduleHiddenFloatingNoticeCheck(_ window: Window) {
+    Task { @MainActor [weak window] in
+        // Give macOS a moment to deliver the focus notification for foreground windows
+        try? await Task.sleep(for: .milliseconds(250))
+        guard let window, window.isBound, window.lifeStatus != .dead, window.isFloating else { return }
+        guard TrayMenuModel.shared.isEnabled && config.showFloatingWindowsIndicator else { return }
+        guard globalFocus.windowOrNil != window else { return }
+        guard let workspace = window.nodeWorkspace else { return }
+
+        let isSameWorkspace = workspace == globalFocus.workspace
+        if isSameWorkspace {
+            guard let nativeId = window.macAppUnsafe.nativeWindowId(of: window.windowId) else { return }
+            let visibleManagedIds: Set<UInt32> = Set(
+                globalUnsortedMonitorInfos
+                    .flatMap { $0.visibleWorkspace.allLeafWindowsRecursive }
+                    .compactMap { $0.macAppUnsafe.nativeWindowId(of: $0.windowId) },
+            )
+            let onScreen = await snapshotOnScreenWindows()
+            guard window.isBound && window.lifeStatus != .dead && window.isFloating else { return }
+            guard globalFocus.windowOrNil != window else { return }
+            let occluded = occludedFloatingWindowIds(
+                floatingIds: [nativeId],
+                occluderIds: visibleManagedIds,
+                onScreenFrontToBack: onScreen,
+            )
+            guard occluded.contains(nativeId) else { return }
+        }
+
+        let rawTitle = (try? await window.getTitle(.cancellable)) ?? ""
+        let notice = hiddenFloatingNotice(
+            title: rawTitle,
+            app: AppBadge(window.app),
+            workspaceName: workspace.name,
+            isSameWorkspace: isSameWorkspace,
+        )
+        NoticePanel.shared.show(notice)
+        FloatingWindowsPanel.shared.scheduleRefresh()
+    }
+}
+
+func hiddenFloatingNotice(title rawTitle: String, app: AppBadge, workspaceName: String, isSameWorkspace: Bool) -> Notice {
+    let trimmed = rawTitle.trim()
+    let hasDistinctTitle = !trimmed.isEmpty && trimmed.caseInsensitiveCompare(app.name) != .orderedSame
+    let heading = hasDistinctTitle ? trimmed : "\(app.name) window"
+    let detail: String = switch (hasDistinctTitle, isSameWorkspace) {
+        case (true, true): "\(app.name) · behind current window"
+        case (false, true): "Behind current window"
+        case (true, false): "\(app.name) · opened on workspace \(workspaceName)"
+        case (false, false): "Opened on workspace \(workspaceName)"
+    }
+    return Notice(content: .message(
+        title: heading,
+        detail: detail,
+        app: app,
+        workspace: isSameWorkspace ? nil : workspaceName,
+    ))
 }
 
 @MainActor
