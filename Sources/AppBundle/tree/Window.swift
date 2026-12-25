@@ -13,6 +13,8 @@ open class Window: TreeNode, Hashable {
     var minTileSize: CGSize = .zero
     var lastRequestedTileSize: CGSize? = nil
     var tileFitTask: Task<(), Never>? = nil
+    /// True when the user explicitly forced tiling via `layout tiling`, preventing automatic fixed-size floating
+    var userForcedTiling: Bool = false
 
     @MainActor
     init(id: OpaqueWindowId, _ app: any AbstractApp, lastFloatingSize: CGSize?, parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) {

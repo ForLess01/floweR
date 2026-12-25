@@ -7,18 +7,39 @@ import Testing
 @Suite(.serializedGlobally)
 struct FloatWithoutFullscreenButtonTest {
     @Test func windowWithoutFullscreenButtonIsDialogByDefault() throws {
-        let dump = try loadAxDump("about_this_mac.json5")
+        let dump = try loadAxDump("intellij_rebase_dialog.json5")
         assertEquals(dump.json.isDialogHeuristic(dump.appBundleId, dump.windowLevel).valueOrNilIfTimeout, true)
         assertEquals(dump.windowType(floatWithoutFullscreenButton: true), .dialog)
     }
 
-    @Test func windowWithoutFullscreenButtonTilesWhenOptionIsOff() throws {
-        let dump = try loadAxDump("about_this_mac.json5")
+    @Test func resizableWindowWithoutFullscreenButtonTilesWhenOptionIsOff() throws {
+        let dump = try loadAxDump("intellij_rebase_dialog.json5")
         assertEquals(
             dump.json.isDialogHeuristic(dump.appBundleId, dump.windowLevel, floatWithoutFullscreenButton: false).valueOrNilIfTimeout,
             false,
         )
         assertEquals(dump.windowType(floatWithoutFullscreenButton: false), .window)
+    }
+
+    @Test func fixedSizeWindowStillFloatsWhenOptionIsOff() throws {
+        // AXSize is not writable (non-resizable fixed-size windows)
+        for name in ["about_this_mac.json5", "raycast_settings.json5"] {
+            let dump = try loadAxDump(name)
+            assertEquals(
+                dump.json.isDialogHeuristic(dump.appBundleId, dump.windowLevel, floatWithoutFullscreenButton: false).valueOrNilIfTimeout,
+                true,
+                additionalMsg: "\(name) should still float because AXSize is not writable",
+            )
+            assertEquals(dump.windowType(floatWithoutFullscreenButton: false), .dialog)
+        }
+    }
+
+    @Test func modalDialogStillFloatsWhenOptionIsOff() throws {
+        let dump = try loadAxDump("xcode_installing_system_components.json5")
+        assertEquals(
+            dump.json.isDialogHeuristic(dump.appBundleId, dump.windowLevel, floatWithoutFullscreenButton: false).valueOrNilIfTimeout,
+            true,
+        )
     }
 
     @Test func realDialogStaysFloatingWhenOptionIsOff() throws {

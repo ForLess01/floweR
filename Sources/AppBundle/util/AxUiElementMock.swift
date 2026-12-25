@@ -4,6 +4,7 @@ import Common
 /// Alternative name: AttrAddressibleStorage
 protocol AxUiElementMock {
     func getIndividual<Attr: ReadableAttr>(_ attr: Attr) -> AxResult<Attr.T>
+    func isAttributeSettable<Attr: WritableAttr>(_ attr: Attr) -> AxResult<Bool>
     func containingNativeWindowId() -> AxResult<CGWindowID>
 }
 

@@ -51,6 +51,11 @@ extension [String: Json]: AxUiElementMock {
         }
     }
 
+    public func isAttributeSettable<Attr>(_ attr: Attr) -> AxResult<Bool> where Attr: WritableAttr {
+        guard case .string(let writable) = self["Aero.AxWritable"] else { return .fail }
+        return .succ(writable.split(separator: ",").contains { String($0).trim() == attr.key })
+    }
+
     private var isSynthetic: Bool { self[kAXAeroSynthetic] != nil }
 
     public func containingNativeWindowId() -> AxResult<CGWindowID> { .succ(_containingNativeWindowId()) }

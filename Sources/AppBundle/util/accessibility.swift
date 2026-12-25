@@ -209,10 +209,10 @@ enum Ax {
         key: kAXIdentifierAttribute,
         getter: { $0 as? String },
     )
-    // static let modalAttr = ReadableAttrImpl<Bool>(
-    //     key: kAXModalAttribute,
-    //     getter: { $0 as? Bool },
-    // )
+    static let modalAttr = ReadableAttrImpl<Bool>(
+        key: kAXModalAttribute,
+        getter: { $0 as? Bool },
+    )
     static let enabledAttr = ReadableAttrImpl<Bool>(
         key: kAXEnabledAttribute,
         getter: { $0 as? Bool },
@@ -385,6 +385,16 @@ extension AXUIElement: AxUiElementMock {
         defer { signposter.endInterval(#function, state) }
         guard let value = attr.setter(value) else { return false }
         return AXUIElementSetAttributeValue(self, attr.key as CFString, value) == .success
+    }
+
+    func isAttributeSettable<Attr: WritableAttr>(_ attr: Attr) -> AxResult<Bool> {
+        let state = signposter.beginInterval(#function, "attr: \(attr.key) axTaskLocalAppThreadToken: \(axTaskLocalAppThreadToken?.idForDebug)")
+        defer { signposter.endInterval(#function, state) }
+        var settable: DarwinBoolean = false
+        return switch unsafe AXUIElementIsAttributeSettable(self, attr.key as CFString, &settable) {
+            case .success: .succ(settable.boolValue)
+            case let error: .init(error)
+        }
     }
 
     func containingNativeWindowId() -> AxResult<CGWindowID> {

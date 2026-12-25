@@ -117,4 +117,66 @@ struct TileMinimumSizeTest {
         await window.checkTileFit(CGSize(width: 300, height: 300))
         assertEquals(window.minTileSize, .zero)
     }
+
+    @Test func undersizesTileDetectsFixedWindowsButIgnoresCellRounding() {
+        // Nuvi Settings (820x652) inside an 895x1110 half-screen tile
+        assertEquals(undersizesTile(actual: CGSize(width: 820, height: 652), requested: CGSize(width: 895, height: 1110)), true)
+        // Terminal character-cell snapping (small gap, >98% fill)
+        assertEquals(undersizesTile(actual: CGSize(width: 883, height: 1094), requested: CGSize(width: 895, height: 1110)), false)
+        // Zero/degenerate frame is ignored
+        assertEquals(undersizesTile(actual: CGSize(width: 0, height: 0), requested: CGSize(width: 895, height: 1110)), false)
+    }
+
+    @Test func fixedSizeWindowRefusingToGrowAutoFloatsAndCenters() async throws {
+        let workspace = Workspace.get(byName: name)
+        var mainWindow: TestWindow!
+        var fixedWindow: TestWindow!
+        workspace.rootTilingContainer.apply {
+            mainWindow = TestWindow.new(id: 1, parent: $0)
+            fixedWindow = TestWindow.new(id: 2, parent: $0)
+            fixedWindow.maxSizeForTest = CGSize(width: 820, height: 652)
+        }
+
+        try await workspace.layoutWorkspace()
+        await fixedWindow.checkTileFit(CGSize(width: 960, height: 1079))
+
+        assertEquals(fixedWindow.isFloating, true)
+        assertEquals(fixedWindow.lastFloatingSize, CGSize(width: 820, height: 652))
+        // Centered on the 1920x1080 test monitor visibleRect
+        let floatingRect = try await fixedWindow.getAxRect(.cancellable).orDie()
+        assertEquals(floatingRect.topLeftX, (1920 - 820) / 2)
+        assertEquals(floatingRect.topLeftY, (1080 - 652) / 2)
+
+        // Re-layout lets the remaining tiled window reclaim the full screen width
+        try await workspace.layoutWorkspace()
+        let mainRect = try await mainWindow.getAxRect(.cancellable).orDie()
+        assertEquals(mainRect.width, 1920)
+    }
+
+    @Test func slowAppThatGrowsLaterStaysTiled() async throws {
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
+        try await workspace.layoutWorkspace()
+
+        // First read still shows the initial small size; confirmation read shows it filled the tile
+        window.axSizeReadsForTest = [CGSize(width: 500, height: 400), CGSize(width: 960, height: 1079)]
+        await window.checkTileFit(CGSize(width: 960, height: 1079))
+        assertEquals(window.isFloating, false)
+    }
+
+    @Test func userForcedTilingPreventsAutoFloat() async throws {
+        let workspace = Workspace.get(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer, rect: Rect(topLeftX: 0, topLeftY: 0, width: 600, height: 500))
+        window.maxSizeForTest = CGSize(width: 600, height: 500)
+        check(window.focusWindow())
+
+        let res = await LayoutCommand(args: LayoutCmdArgs(rawArgs: [], toggleBetween: [.tiling])).run(.defaultEnv, .emptyStdin)
+        assertEquals(res.exitCode.rawValue, EXIT_CODE_ZERO)
+        assertEquals(window.userForcedTiling, true)
+
+        try await workspace.layoutWorkspace()
+        await window.checkTileFit(CGSize(width: 1920, height: 1079))
+        assertEquals(window.isFloating, false)
+    }
 }

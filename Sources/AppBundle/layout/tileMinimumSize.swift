@@ -8,9 +8,13 @@ import Common
 
 /// Differences up to this size are rounding, not a minimum size
 let tileSizeTolerance: CGFloat = 2
+/// Gaps smaller than this are normal (e.g. terminal character-cell snapping)
+let tileUndersizeGapThreshold: CGFloat = 100
+/// A window covering at least this share of its tile along an axis counts as filling it
+let tileUndersizeFillRatio: CGFloat = 0.85
 /// Time for asynchronous apps (Electron, etc.) to apply the requested size before it's read back
 private let tileFitCheckDelay: Duration = .milliseconds(300)
-/// Second look before learning a new minimum, for apps that are slow to apply a smaller size
+/// Second look before learning a new minimum or auto-floating, for apps that are slow to resize
 private let tileFitConfirmDelay: Duration = .milliseconds(700)
 
 /// Distributes `total` among tiles in proportion to `weights`, but never below `minimums`.
@@ -96,6 +100,33 @@ extension Window {
         if learnMinTileSize(requested: requested, actual: actual) {
             placementLearner.minimumSizeLearned(self)
             if !isUnitTest { scheduleCancellableCompleteRefreshSession(.windowMinimumSize) }
+            return
+        }
+        if !userForcedTiling && !overflows(actual, requested) && undersizesTile(actual: actual, requested: requested) {
+            // Slow apps may still be growing into the tile. Confirm before auto-floating.
+            let firstRead = actual
+            if !isUnitTest { try? await Task.sleep(for: tileFitConfirmDelay) }
+            guard !Task.isCancelled, let confirmed = await readTiledSize(requested) else { return }
+            let grew = confirmed.width > firstRead.width + tileSizeTolerance || confirmed.height > firstRead.height + tileSizeTolerance
+            guard !grew && undersizesTile(actual: confirmed, requested: requested) else { return }
+            autoFloatFixedSizeWindow(actualSize: confirmed)
+        }
+    }
+
+    @MainActor
+    private func autoFloatFixedSizeWindow(actualSize: CGSize) {
+        guard let workspace = nodeWorkspace else { return }
+        lastFloatingSize = actualSize
+        minTileSize = .zero
+        lastRequestedTileSize = nil
+        bindAsFloatingWindow(to: workspace)
+        let origin = centeredOrigin(for: actualSize, in: workspace.workspaceMonitorInfo.visibleRect)
+        setAxFrame(origin, actualSize)
+        if !isUnitTest {
+            let appBadge = AppBadge(app)
+            let detail = floatToggleHint.map { "Fixed size · \($0)" } ?? "Fixed size"
+            NoticePanel.shared.show(Notice(content: .message(title: "\(appBadge.name) floated", detail: detail, app: appBadge, workspace: nil)))
+            scheduleCancellableCompleteRefreshSession(.windowFixedSize)
         }
     }
 
@@ -113,6 +144,30 @@ extension Window {
         isBound && lifeStatus != .dead && parent is TilingContainer && !isFullscreen &&
             windowId != currentlyManipulatedWithMouseWindowId && lastRequestedTileSize == requested
     }
+}
+
+func undersizesTile(actual: CGSize, requested: CGSize) -> Bool {
+    guard actual.width > 1 && actual.height > 1 else { return false }
+    let widthShort = requested.width - actual.width > tileUndersizeGapThreshold && actual.width < requested.width * tileUndersizeFillRatio
+    let heightShort = requested.height - actual.height > tileUndersizeGapThreshold && actual.height < requested.height * tileUndersizeFillRatio
+    return widthShort || heightShort
+}
+
+func centeredOrigin(for size: CGSize, in area: Rect) -> Point {
+    let x = (area.topLeftX + (area.width - size.width) / 2)
+        .coerce(in: area.minX ... max(area.minX, area.maxX - size.width))
+    let y = (area.topLeftY + (area.height - size.height) / 2)
+        .coerce(in: area.minY ... max(area.minY, area.maxY - size.height))
+    return Point(x: x, y: y)
+}
+
+@MainActor
+private var floatToggleHint: String? {
+    let binding = config.modes[mainModeId]?.bindings.values.first { binding in
+        let desc = binding.commands.shellOfCommandsDescription
+        return desc.contains("layout floating tiling") || desc.contains("layout tiling floating")
+    }
+    return binding.map { "\($0.descriptionWithKeyNotation) to tile" }
 }
 
 private func overflows(_ actual: CGSize, _ requested: CGSize) -> Bool {

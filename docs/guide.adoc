@@ -899,8 +899,9 @@ For example, windows without a fullscreen button (NB! fullscreen button and maxi
 
 Windows that are recognized as dialogs are floated by default.
 
-To tile windows that are floated only because they have no fullscreen button, add `float-windows-without-fullscreen-button = false` to your config.
-Windows that report themselves as dialogs (file pickers, alerts) and the app-specific rules still float.
+To tile resizable windows that are floated only because they have no fullscreen button, add `float-windows-without-fullscreen-button = false` to your config.
+Windows that report themselves as dialogs (file pickers, alerts), modal dialogs, non-resizable (fixed-size) windows, and the app-specific rules still float.
+Tiled windows that refuse to grow to fill their tile (leaving a large empty gap) are also floated and centered automatically, unless you explicitly tile them with `layout tiling`.
 The option applies to windows detected after the config is loaded.
 
 If you find that some windows are not handled properly, you're welcome to create a PR that improves the heuristic.

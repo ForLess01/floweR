@@ -65,7 +65,13 @@ extension AxUiElementMock {
                     .and { isButtonEnabled(Ax.closeButtonAttr) }
             }
         }
-        // `float-windows-without-fullscreen-button = false` keeps such windows tiled, so they can't overlap other windows
+        // Modal dialogs and non-resizable (fixed-size) standard windows cannot fill a tile and should always float
+        guard case .succ(let isModal) = getIndividual(Ax.modalAttr).asResOrTimeout else { return .timeout }
+        if isModal == true { return .succ(true) }
+        guard case .succ(let isSizeSettable) = isAttributeSettable(Ax.sizeAttr).asResOrTimeout else { return .timeout }
+        if isSizeSettable == false && subrole == kAXStandardWindowSubrole { return .succ(true) }
+
+        // `float-windows-without-fullscreen-button = false` keeps resizable windows tiled, so they can't overlap other windows
         if !floatWithoutFullscreenButton { return .succ(false) }
         // Heuristic: float windows without fullscreen button (such windows are not designed to be big)
         // - IntelliJ various dialogs (Rebase..., Edit commit message, Settings, Project structure)

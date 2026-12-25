@@ -59,12 +59,18 @@ final class TestWindow: Window, CustomStringConvertible {
 
     /// Simulates apps that refuse to shrink below a minimum size
     var minSizeForTest: CGSize = .zero
+    /// Simulates apps that refuse to grow above a maximum size (fixed or max-capped windows)
+    var maxSizeForTest: CGSize? = nil
 
     override func setAxFrame(_ topLeft: Point?, _ size: CGSize?) {
         let current = _rect ?? Rect(topLeftX: 0, topLeftY: 0, width: 0, height: 0)
         let point = topLeft ?? current.topLeftCorner
-        let width = max(size?.width ?? current.width, minSizeForTest.width)
-        let height = max(size?.height ?? current.height, minSizeForTest.height)
+        var width = max(size?.width ?? current.width, minSizeForTest.width)
+        var height = max(size?.height ?? current.height, minSizeForTest.height)
+        if let maxSize = maxSizeForTest {
+            width = min(width, maxSize.width)
+            height = min(height, maxSize.height)
+        }
         _rect = Rect(topLeftX: point.x, topLeftY: point.y, width: width, height: height)
     }
 
