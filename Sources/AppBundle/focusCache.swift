@@ -2,9 +2,20 @@ import AppKit
 import Common
 
 @MainActor private var lastKnownNativeFocusedWindowId: OpaqueWindowId? = nil
+@MainActor private var recentExternalActivation: (pid: Int32, at: Date)? = nil
+
+@MainActor func recordExternalAppActivation(pid: Int32) {
+    recentExternalActivation = (pid, Date())
+}
 
 @MainActor func resetFocusCacheForTests() {
     lastKnownNativeFocusedWindowId = nil
+    recentExternalActivation = nil
+}
+
+@MainActor private func recentExternalActivationMatches(_ pid: Int32) -> Bool {
+    guard let recent = recentExternalActivation, recent.pid == pid else { return false }
+    return Date().timeIntervalSince(recent.at) <= 1.5
 }
 
 /// The data should flow (from nativeFocused to focused) and
@@ -16,6 +27,7 @@ import Common
     }
     if let nativeFocused, shouldSummonOnActivate(nativeFocused) {
         summonWindowToCurrentWorkspace(nativeFocused)
+        recentExternalActivation = nil
         lastKnownNativeFocusedWindowId = nativeFocused.windowId
         (nativeFocused.app as? MacApp)?.lastFocusedNativeWindowOpaqueId = nativeFocused.windowId
         return
@@ -31,17 +43,18 @@ import Common
 /// while its window lives on a hidden workspace. Visible windows on another monitor are focused in place instead.
 @MainActor private func shouldSummonOnActivate(_ window: Window) -> Bool {
     guard config.matchesSummonOnActivate(window.app) else { return false }
-    let isActivationEvent: Bool = switch refreshSessionEvent {
-        case .globalObserver(let name):
-            name == NSWorkspace.didActivateApplicationNotification.rawValue ||
-                name == NSWorkspace.didUnhideApplicationNotification.rawValue
-        case .ax(let notif):
-            globalFocus.windowOrNil == nil &&
-                (notif == kAXFocusedWindowChangedNotification || notif == kAXMainWindowChangedNotification)
+    guard refreshSessionEvent?.isStartup != true else { return false }
+    // A Dock click fires `didActivateApplicationNotification`, immediately followed by `.globalObserverLeftMouseUp`
+    // and AX focus notifications that cancel and replace the initial refresh session. Accepting all external macOS
+    // events here while requiring the window's workspace to be hidden keeps Dock/Cmd+Tab/Spotlight summoning reliable
+    // without interfering with keyboard workspace switches or clicks on another visible monitor.
+    let isExternalEvent: Bool = switch refreshSessionEvent {
+        case .globalObserver, .globalObserverLeftMouseUp, .ax:
+            true
         default:
-            false
+            recentExternalActivationMatches(window.app.pid)
     }
-    guard isActivationEvent else { return false }
+    guard isExternalEvent else { return false }
     let targetWorkspace = globalFocus.workspace
     guard let currentWorkspace = window.nodeWorkspace else {
         // Minimized window on Dock click: let it come to the current workspace.
@@ -59,6 +72,7 @@ import Common
         window.bind(to: targetWorkspace.macOsNativeHiddenAppsWindowsContainer, adaptiveWeight: WEIGHT_DOESNT_MATTER, index: INDEX_BIND_LAST)
     } else if window.isFloating {
         window.bindAsFloatingWindow(to: targetWorkspace)
+        (window as? MacWindow)?.unhideFromCorner()
     } else if window.parent is TilingContainer {
         window.bind(to: targetWorkspace.rootTilingContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
         if config.avoidCrowdedWorkspaces, let spot = targetWorkspace.leastCrowdedSpot(for: window) {

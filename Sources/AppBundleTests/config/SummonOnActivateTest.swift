@@ -122,6 +122,37 @@ struct SummonOnActivateTest {
         assertEquals(safariWin.nodeWorkspace?.name, "B")
     }
 
+    @Test func summonsWhenLeftMouseUpOrAxReplacesDockActivationSession() {
+        let finderApp = SummonTestApp(pid: 906, bundleId: "com.apple.finder", name: "Finder")
+        config.summonOnActivateApps = ["com.apple.Safari", "com.apple.finder"]
+
+        let wsT = Workspace.get(byName: "T")
+        let wsS = Workspace.get(byName: "S")
+        let termWin = TestWindow.new(id: 1, parent: wsT.rootTilingContainer)
+        let finderWin = TestWindow.new(id: 2, parent: wsS.floatingWindowsContainer, app: finderApp)
+        check(termWin.focusWindow())
+
+        // Simulate macOS Dock click where leftMouseUp cancels didActivateApplicationNotification
+        $refreshSessionEvent.withValue(.globalObserverLeftMouseUp) {
+            updateFocusCache(finderWin)
+        }
+
+        assertEquals(finderWin.nodeWorkspace?.name, "T")
+        assertEquals(finderWin.isFloating, true)
+        assertEquals(globalFocus.workspace.name, "T")
+
+        // Move back to S and simulate AX focus notification cancelling the activation refresh
+        finderWin.bindAsFloatingWindow(to: wsS)
+        check(termWin.focusWindow())
+        $refreshSessionEvent.withValue(.ax(kAXFocusedWindowChangedNotification)) {
+            updateFocusCache(finderWin)
+        }
+
+        assertEquals(finderWin.nodeWorkspace?.name, "T")
+        assertEquals(finderWin.isFloating, true)
+        assertEquals(globalFocus.workspace.name, "T")
+    }
+
     @Test func placementLearnerDoesNotRelocateSummonOnActivateApps() {
         let safariApp = SummonTestApp(pid: 905, bundleId: "com.apple.Safari", name: "Safari")
         let ws1 = Workspace.get(byName: "1")

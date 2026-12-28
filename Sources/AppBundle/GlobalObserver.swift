@@ -25,8 +25,15 @@ enum GlobalObserver {
             return
         }
         let notifName = notification.name.rawValue
+        let activatedPid = (notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.processIdentifier
         Task.startUnstructured { @MainActor in
             if !TrayMenuModel.shared.isEnabled { return }
+            if notifName == NSWorkspace.didActivateApplicationNotification.rawValue ||
+                notifName == NSWorkspace.didUnhideApplicationNotification.rawValue,
+                let activatedPid
+            {
+                recordExternalAppActivation(pid: activatedPid)
+            }
             if notifName == NSWorkspace.didActivateApplicationNotification.rawValue {
                 scheduleCancellableCompleteRefreshSession(.globalObserver(notifName), optimisticallyPreLayoutWorkspaces: true)
             } else {
