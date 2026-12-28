@@ -130,7 +130,9 @@ final class PlacementLearner {
             reverted = last
             source = last.from
         }
-        let app = window.app.rawAppBundleId.flatMap { configPlacedApps.contains($0) ? nil : $0 }
+        let app = config.matchesSummonOnActivate(window.app)
+            ? nil
+            : window.app.rawAppBundleId.flatMap { configPlacedApps.contains($0) ? nil : $0 }
         let placed = autoPlaced.removeValue(forKey: id).flatMap { now.timeIntervalSince($0.at) <= correctionWindow ? $0 : nil }
         let rejected = (reverted?.rejected ?? placed).flatMap { $0.workspace == source ? $0 : nil }
         guard source != targetName else {
@@ -172,7 +174,9 @@ final class PlacementLearner {
 
         let count = workspace.visibleTileCount
         if count > 1 { state.habits.vote(.fine, stayScore, display: displayKey(workspace), windows: count, now: now) }
-        let app = window.app.rawAppBundleId.flatMap { configPlacedApps.contains($0) || overflowed.contains(window.windowId) ? nil : $0 }
+        let app = config.matchesSummonOnActivate(window.app)
+            ? nil
+            : window.app.rawAppBundleId.flatMap { configPlacedApps.contains($0) || overflowed.contains(window.windowId) ? nil : $0 }
         if let app { state.habits.add(stayScore, app: app, workspace: logicalName, now: now) }
         conclude(app, window.app.name)
     }
@@ -274,7 +278,9 @@ final class PlacementLearner {
             }
         }
         guard mayPlace, !isDialog else { return }
-        let learned = app.flatMap { configPlacedApps.contains($0) ? nil : placement(for: $0) }
+        let learned = config.matchesSummonOnActivate(window.app)
+            ? nil
+            : app.flatMap { configPlacedApps.contains($0) ? nil : placement(for: $0) }
         let home = learned.map { Workspace.get(byName: $0.workspace) } ?? current
 
         if window.parent is TilingContainer && config.avoidCrowdedWorkspaces {

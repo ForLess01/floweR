@@ -315,21 +315,6 @@ private struct SettingsPage: View {
             case .failure(let message): error = message
         }
     }
-
-    private func editableConfigUrl() -> ResOrStr<URL> {
-        switch findCustomConfigUrl() {
-            case .file(let url): return .success(url)
-            case .ambiguousConfigError: return .failure("There are several config files. Keep only one to change settings here")
-            case .noCustomConfigExists:
-                let url = FileManager.default.homeDirectoryForCurrentUser.appending(path: configDotfileName)
-                do {
-                    try FileManager.default.copyItem(at: defaultConfigUrl, to: url)
-                    return .success(url)
-                } catch {
-                    return .failure("Can't create the config: \(error.localizedDescription)")
-                }
-        }
-    }
 }
 
 /// A small screen with a spot for each position

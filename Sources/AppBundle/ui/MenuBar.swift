@@ -33,6 +33,15 @@ func workflowMenu(_ token: RunSessionGuard) -> some View {
         Button("Bring Floating Window to Front") {
             runWorkflowFromMenu(FocusFloatingCommand(args: FocusFloatingCmdArgs(rawArgs: [])), token)
         }.disabled(!globalFocus.workspace.existingFloatingWindows.contains { $0.lifeStatus.isInhabited })
+        if let focusedApp = globalFocus.windowOrNil?.app,
+           let appIdentifier = focusedApp.rawAppBundleId ?? focusedApp.name
+        {
+            let appName = focusedApp.name ?? appIdentifier
+            let isEnabled = config.matchesSummonOnActivate(focusedApp)
+            Button(isEnabled ? "Stop Bringing \(appName) Here on Dock Click" : "Bring \(appName) Here on Dock Click") {
+                toggleSummonOnActivate(app: focusedApp, identifier: appIdentifier, token: token)
+            }
+        }
         Menu("Work Scenes") {
             Button("Save Current Layout") {
                 let names = Set(sceneNames)
@@ -85,6 +94,34 @@ func workflowMenu(_ token: RunSessionGuard) -> some View {
                 }
             }
         }
+    }
+}
+
+@MainActor
+private func toggleSummonOnActivate(app: any AbstractApp, identifier: String, token: RunSessionGuard) {
+    var apps = config.summonOnActivateApps
+    if config.matchesSummonOnActivate(app) {
+        apps.removeAll { entry in
+            (app.rawAppBundleId?.caseInsensitiveCompare(entry) == .orderedSame) ||
+                (app.name?.caseInsensitiveCompare(entry) == .orderedSame)
+        }
+    } else {
+        apps.append(identifier)
+    }
+    switch editableConfigUrl().flatMap({ saveConfigOption("summon-on-activate-apps", to: .stringArray(apps), file: $0) }) {
+        case .success:
+            Task.startUnstructured {
+                try await runLightSession(.menuBarButton, token) {
+                    _ = await reloadConfig_nonCancellable(args: ReloadConfigCmdArgs(rawArgs: []))
+                }
+            }
+        case .failure(let message):
+            MessageModel.shared.message = Message(
+                type: .workflow,
+                description: "Summon on Activate",
+                body: message,
+                containsWarnings: false,
+            )
     }
 }
 

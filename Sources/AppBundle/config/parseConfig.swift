@@ -151,6 +151,7 @@ private let configParser: [String: any ParserProtocol<Config>] = [
     "show-floating-windows-indicator": Parser(\.showFloatingWindowsIndicator, parseBool),
     "notice-position": Parser(\.noticePosition, parseNoticePosition),
     "avoid-crowded-workspaces": Parser(\.avoidCrowdedWorkspaces, parseBool),
+    "summon-on-activate-apps": Parser(\.summonOnActivateApps, parseArrayOfStrings),
     "accordion-padding": Parser(\.accordionPadding, parseInt),
     persistentWorkspacesKey: Parser(\.persistentWorkspaces, parsePersistentWorkspaces),
     "exec-on-workspace-change": Parser(\.execOnWorkspaceChange, parseArrayOfStrings),

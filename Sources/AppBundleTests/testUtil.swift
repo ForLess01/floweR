@@ -57,6 +57,7 @@ func setUpWorkspacesForTests() {
     placementLearner = PlacementLearner()
     testMonitorInfos = nil
     monitorTopology.reset()
+    resetFocusCacheForTests()
     gcMonitors()
 
     for workspace in Workspace.all {

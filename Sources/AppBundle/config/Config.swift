@@ -50,6 +50,8 @@ struct Config: Withable {
     var showFloatingWindowsIndicator: Bool = true
     var noticePosition: NoticePosition = .topCenter
     var avoidCrowdedWorkspaces: Bool = true
+    /// Apps whose hidden window is summoned to the current workspace when activated from macOS (Dock, Cmd+Tab, Spotlight)
+    var summonOnActivateApps: [String] = []
     var accordionPadding: Int = 30
     var enableNormalizationOppositeOrientationForNestedContainers: Bool = true
     var persistentWorkspaces: OrderedSet<String> = []
@@ -67,6 +69,19 @@ struct Config: Withable {
     var modes: [String: Mode] = [:]
     var onWindowDetected: [WindowDetectedCallback] = []
     var onModeChanged: Shell<any Command> = .empty
+
+    func matchesSummonOnActivate(_ app: any AbstractApp) -> Bool {
+        guard !summonOnActivateApps.isEmpty else { return false }
+        return summonOnActivateApps.contains { entry in
+            if let bundleId = app.rawAppBundleId, bundleId.caseInsensitiveCompare(entry) == .orderedSame {
+                return true
+            }
+            if let name = app.name, name.caseInsensitiveCompare(entry) == .orderedSame {
+                return true
+            }
+            return false
+        }
+    }
 }
 
 struct FocusFollowsMouse: Withable {
