@@ -26,7 +26,6 @@ struct FloatingWindowItem: Equatable, Identifiable {
 public final class FloatingWindowsPanel: NSPanelHud {
     @MainActor public static let shared = FloatingWindowsPanel()
 
-    private let margin: CGFloat = 6
     private let refreshDebounce: Duration = .milliseconds(70)
     /// Smaller moves are clicks
     private let dragThreshold: CGFloat = 4
@@ -37,6 +36,7 @@ public final class FloatingWindowsPanel: NSPanelHud {
     private var pressedAt: CGPoint?
     private var drag: Drag?
     private var settleTask: Task<(), Never>?
+    private var settleTarget: CGRect?
     /// Not the location of the event, which is relative to where the panel was when the event happened
     var mouseLocation: () -> CGPoint = { NSEvent.mouseLocation }
 
@@ -45,9 +45,9 @@ public final class FloatingWindowsPanel: NSPanelHud {
         let panel: CGPoint
         let card: CGPoint
         let space: PillSpace
-        let home: CGPoint
+        let magnets: PillMagnets
         var spot: UnitPoint
-        var isCaught: Bool
+        var snap: PillMagnets.Snap?
     }
 
     override private init() {
@@ -59,6 +59,7 @@ public final class FloatingWindowsPanel: NSPanelHud {
             model: model,
             onSelect: { [weak self] windowId in self?.focusWindow(windowId) },
             onCycle: { [weak self] in self?.cycleFloating() },
+            onHover: { [weak self] in self?.hover($0) },
         ))
         hostingView.sizingOptions = []
         // Fixed plain NSView container prevents SwiftUI/AppKit constraint-pass resize crashes.
@@ -155,15 +156,18 @@ public final class FloatingWindowsPanel: NSPanelHud {
     @MainActor
     func update(items: [FloatingWindowItem], shortcutHint: String?) {
         // The pill stays under the mouse until you drop it
-        let spot = drag == nil ? restingSpot : model.spot
         let orientation = drag == nil ? config.floatingWindowsIndicatorOrientation : model.orientation
+        let spot = drag == nil ? restingSpot(orientation) : model.spot
         if model.items == items && model.shortcutHint == shortcutHint && model.spot == spot && model.orientation == orientation {
             if !items.isEmpty { moveToRestingPlace() }
             return
         }
         hideTask?.cancel()
         model.spot = spot
-        model.orientation = orientation
+        if model.orientation != orientation {
+            model.orientation = orientation
+            model.isExpanded = false
+        }
         model.shortcutHint = shortcutHint
         if items.isEmpty {
             guard !model.items.isEmpty else {
@@ -191,6 +195,7 @@ public final class FloatingWindowsPanel: NSPanelHud {
         // A hidden panel may never get the mouse up event
         pressedAt = nil
         drag = nil
+        model.isExpanded = false
         stopSettling()
         orderOut(nil)
     }
@@ -198,24 +203,29 @@ public final class FloatingWindowsPanel: NSPanelHud {
     // MARK: Place
 
     @MainActor
-    private var homeSpot: UnitPoint { floatingIndicatorPosition(noticePosition: config.noticePosition).anchor }
+    private func magnets(_ orientation: FloatingIndicatorOrientation) -> PillMagnets {
+        PillMagnets(orientation: orientation, noticePosition: config.noticePosition)
+    }
 
     @MainActor
-    private var restingSpot: UnitPoint { settings.draggedSpot ?? homeSpot }
+    private func restingSpot(_ orientation: FloatingIndicatorOrientation) -> UnitPoint {
+        settings[orientation] ?? magnets(orientation).home
+    }
 
     /// Where the panel can be on the focused monitor
     @MainActor
     private var panelSpace: PillSpace? {
         let id = globalFocus.workspace.workspaceMonitorInfo.monitorAppKitNsScreenScreensId
         guard let screen = NSScreen.screens.getOrNil(atIndex: id - 1) ?? NSScreen.screens.first else { return nil }
-        return PillSpace(area: screen.visibleFrame.insetBy(dx: margin, dy: margin), size: model.orientation.panelSize)
+        let margin = model.orientation.panelMargin
+        return PillSpace(area: screen.visibleFrame.insetBy(dx: margin.width, dy: margin.height), size: model.orientation.panelSize)
     }
 
     /// Where the card can be in `area`, which is either the panel or the place for the panel
     @MainActor
     private func cardSpace(in area: CGRect) -> PillSpace {
-        let padding = FloatingWindowsPillView.padding
-        return PillSpace(area: area.insetBy(dx: padding.width, dy: padding.height), size: model.cardSize)
+        let room = FloatingIndicatorOrientation.shadowRoom
+        return PillSpace(area: area.insetBy(dx: room.width, dy: room.height), size: model.closedCardSize)
     }
 
     /// Rounded like AppKit does it, so that it can be compared with the current frame
@@ -228,8 +238,9 @@ public final class FloatingWindowsPanel: NSPanelHud {
 
     @MainActor
     private func moveToRestingPlace() {
-        guard drag == nil, settleTask == nil, let restingFrame, restingFrame != frame else { return }
-        setFrame(restingFrame, display: true)
+        guard drag == nil, let restingFrame, restingFrame != settleTarget else { return }
+        stopSettling()
+        if restingFrame != frame { setFrame(restingFrame, display: true) }
     }
 
     // MARK: Drag
@@ -277,24 +288,30 @@ public final class FloatingWindowsPanel: NSPanelHud {
         guard !model.items.isEmpty, model.cardSize != .zero, let panelSpace else { return }
         stopSettling()
         let space = cardSpace(in: panelSpace.area)
-        let card = cardSpace(in: frame).origin(model.spot)
-        let home = space.origin(homeSpot)
-        drag = Drag(
-            mouse: mouse, panel: frame.origin, card: card, space: space, home: home,
-            spot: model.spot, isCaught: PillMagnet.pull(card, to: home).isCaught,
-        )
+        var card = cardSpace(in: frame).origin(model.spot)
+        var panel = frame.origin
+        if model.isExpanded {
+            // You move the closed bar. When you grab it by a title, the bar comes to the mouse.
+            model.isExpanded = false
+            if !(card.x ... card.x + space.size.width).contains(mouse.x) {
+                let shift = mouse.x - card.x - space.size.width / 2
+                card.x += shift
+                panel.x += shift
+            }
+        }
+        let magnets = magnets(model.orientation)
+        drag = Drag(mouse: mouse, panel: panel, card: card, space: space, magnets: magnets, spot: model.spot, snap: magnets.attract(card, in: space).snap)
     }
 
     @MainActor
     private func moveDrag(to mouse: CGPoint) {
         guard let drag else { return }
         let wanted = CGPoint(x: drag.card.x + mouse.x - drag.mouse.x, y: drag.card.y + mouse.y - drag.mouse.y)
-        let spot = drag.space.spot(wanted)
+        let (card, spot, snap) = drag.magnets.attract(wanted, in: drag.space)
         self.drag?.spot = spot
-        let (card, isCaught) = PillMagnet.pull(drag.space.origin(spot), to: drag.home)
+        self.drag?.snap = snap
         setFrameOrigin(CGPoint(x: drag.panel.x + card.x - drag.card.x, y: drag.panel.y + card.y - drag.card.y))
-        if isCaught != drag.isCaught {
-            self.drag?.isCaught = isCaught
+        if snap != drag.snap {
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
         }
     }
@@ -304,9 +321,9 @@ public final class FloatingWindowsPanel: NSPanelHud {
         guard let drag else { return }
         self.drag = nil
         let card = cardSpace(in: frame).origin(model.spot)
-        settings.draggedSpot = drag.isCaught ? nil : drag.spot
+        settings[model.orientation] = drag.spot == drag.magnets.home ? nil : drag.spot
         // The card moves inside of the panel when the spot changes. Move the panel the other way, so that the card stays in place.
-        model.spot = restingSpot
+        model.spot = drag.spot
         let moved = cardSpace(in: frame).origin(model.spot)
         setFrameOrigin(CGPoint(x: frame.minX + card.x - moved.x, y: frame.minY + card.y - moved.y))
         settle()
@@ -318,6 +335,7 @@ public final class FloatingWindowsPanel: NSPanelHud {
         guard let target = restingFrame, target != frame else { return }
         if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { return moveToRestingPlace() }
         let (from, start) = (frame.origin, ContinuousClock.now)
+        settleTarget = target
         settleTask = Task { @MainActor [weak self] in
             while true {
                 try? await Task.sleep(for: .milliseconds(8))
@@ -336,9 +354,19 @@ public final class FloatingWindowsPanel: NSPanelHud {
     private func stopSettling() {
         settleTask?.cancel()
         settleTask = nil
+        settleTarget = nil
     }
 
     // MARK: Actions
+
+    /// Opens the vertical bar to show the titles. It stays closed while you drag it and right after you drop it.
+    @MainActor
+    func hover(_ isInside: Bool) {
+        let isExpanded = isInside && model.orientation == .vertical
+        if drag != nil || model.isExpanded == isExpanded { return }
+        let isAnimated = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        withAnimation(isAnimated ? (isExpanded ? FloatingPillMotion.open : FloatingPillMotion.change) : nil) { model.isExpanded = isExpanded }
+    }
 
     @MainActor
     private func focusWindow(_ windowId: OpaqueWindowId) {
@@ -384,8 +412,18 @@ final class FloatingWindowsModel: ObservableObject {
     /// Where the card is in the free space of the panel. The panel is at the same spot of the screen.
     @Published var spot: UnitPoint = .bottom
     @Published var orientation: FloatingIndicatorOrientation = .horizontal
+    /// Whether the vertical bar shows the titles
+    @Published var isExpanded = false
     /// Reported by the view, so it isn't published
     var cardSize: CGSize = .zero
+
+    /// The titles don't count for the place of the vertical bar, because it's closed most of the time
+    var closedCardSize: CGSize {
+        switch orientation {
+            case .horizontal: cardSize
+            case .vertical: CGSize(width: FloatingWindowsPillCard.barWidth, height: cardSize.height)
+        }
+    }
 }
 
 @MainActor
@@ -399,6 +437,8 @@ private enum FloatingPillMotion {
     static let enter = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.20)
     static let change = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.16)
     static let exit = Animation.timingCurve(0.23, 1, 0.32, 1, duration: exitSeconds)
+    /// The delay skips the hovers of a mouse that only passes by
+    static let open = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.22).delay(0.08)
     static let settleDuration: Duration = .milliseconds(260)
 }
 
@@ -406,40 +446,49 @@ struct FloatingWindowsPillView: View {
     @ObservedObject var model: FloatingWindowsModel
     let onSelect: (OpaqueWindowId) -> Void
     let onCycle: () -> Void
+    let onHover: (Bool) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Room for the shadow
-    static let padding = CGSize(width: 18, height: 16)
 
     var body: some View {
-        SpotLayout(spot: model.spot) {
+        SpotLayout(spot: model.spot, closedWidth: model.orientation == .vertical ? FloatingWindowsPillCard.barWidth : nil) {
             if !model.items.isEmpty {
                 FloatingWindowsPillCard(
                     items: model.items,
                     shortcutHint: model.shortcutHint,
                     orientation: model.orientation,
+                    isExpanded: model.isExpanded,
+                    opensToTheLeft: model.spot.x > 0.5,
                     onSelect: onSelect,
                     onCycle: onCycle,
                 )
+                .onHover(perform: onHover)
                 .onGeometryChange(for: CGSize.self, of: \.size) { model.cardSize = $0 }
                 .transition(reduceMotion ? FloatingPillMotion.fade : FloatingPillMotion.slide(model.spot))
             }
         }
-        .padding(.horizontal, Self.padding.width)
-        .padding(.vertical, Self.padding.height)
+        .padding(.horizontal, FloatingIndicatorOrientation.shadowRoom.width)
+        .padding(.vertical, FloatingIndicatorOrientation.shadowRoom.height)
     }
 }
 
 /// Fills the available space and puts its content at a spot of the free space
 private struct SpotLayout: SwiftUI.Layout {
     let spot: UnitPoint
+    /// Content that is wider than this grows away from the closest side, and this part of it stays in place
+    let closedWidth: CGFloat?
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         proposal.replacingUnspecifiedDimensions()
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let point = CGPoint(x: bounds.minX + bounds.width * spot.x, y: bounds.minY + bounds.height * spot.y)
-        for subview in subviews { subview.place(at: point, anchor: spot, proposal: ProposedViewSize(bounds.size)) }
+        for subview in subviews {
+            let size = subview.sizeThatFits(ProposedViewSize(bounds.size))
+            let width = closedWidth ?? size.width
+            let left = bounds.minX + spot.x * (bounds.width - width)
+            let point = CGPoint(x: spot.x > 0.5 ? left + width : left, y: bounds.minY + spot.y * (bounds.height - size.height))
+            subview.place(at: point, anchor: spot.x > 0.5 ? .topTrailing : .topLeading, proposal: ProposedViewSize(bounds.size))
+        }
     }
 }
 
@@ -447,17 +496,22 @@ struct FloatingWindowsPillCard: View {
     let items: [FloatingWindowItem]
     let shortcutHint: String?
     let orientation: FloatingIndicatorOrientation
+    /// Only for the vertical bar: whether it shows the titles, and on which side of the icons
+    var isExpanded = false
+    var opensToTheLeft = true
     let onSelect: (OpaqueWindowId) -> Void
     let onCycle: () -> Void
 
+    /// As thick as the horizontal pill
+    static let barWidth: CGFloat = 37
+    private let chipSize: CGFloat = 27
     private let maxVisible = 4
-    private var isVertical: Bool { orientation == .vertical }
-    /// A vertical card isn't a capsule, because the radius would grow with its height. This is the radius of the horizontal one.
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 18.5, style: isVertical ? .continuous : .circular) }
+    /// Not continuous, because that leaves marks on the border when the shape is a full capsule
+    private let shape = RoundedRectangle(cornerRadius: barWidth / 2, style: .circular)
 
     private var maxLabelWidth: CGFloat {
         switch items.count {
-            case _ where isVertical: 160
+            case _ where orientation == .vertical: 170
             case 1: 220
             case 2: 145
             default: 115
@@ -466,32 +520,66 @@ struct FloatingWindowsPillCard: View {
 
     var body: some View {
         Group {
-            if isVertical {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 5) {
-                        icon.padding(.leading, 9)
-                        Spacer(minLength: 0)
-                        overflow
-                        hint
-                    }
-                    .frame(minHeight: 20)
-                    chips
-                }
-                .fixedSize() // Chips are as wide as the widest one, not as the panel
-            } else {
-                HStack(spacing: 5) {
-                    icon.padding(.leading, 4).padding(.trailing, 2)
-                    chips
-                    overflow
-                    hint
-                }
+            switch orientation {
+                case .horizontal: horizontal
+                case .vertical: vertical
             }
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 5)
         .background(.regularMaterial, in: shape)
         .overlay { shape.strokeBorder(.primary.opacity(0.12), lineWidth: 1) }
         .shadow(color: .black.opacity(0.22), radius: 10, y: 4)
+    }
+
+    private var horizontal: some View {
+        HStack(spacing: 5) {
+            icon.padding(.leading, 4).padding(.trailing, 2)
+            ForEach(items.prefix(maxVisible)) { item in
+                chip(item) {
+                    HStack(spacing: 6) {
+                        AppIconView(app: item.app, size: 19)
+                        title(item)
+                    }
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 4)
+                }
+            }
+            if items.count > maxVisible {
+                overflow { overflowCount.padding(.horizontal, 7).padding(.vertical, 4) }
+            }
+            hint
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 5)
+    }
+
+    /// The icons never move when it opens, so you can go straight to one of them
+    private var vertical: some View {
+        VStack(alignment: side.horizontal, spacing: 4) {
+            row(height: 18) { icon } title: { hint }
+            ForEach(items.prefix(maxVisible)) { item in
+                chip(item) {
+                    row(height: chipSize) { AppIconView(app: item.app, size: 19) } title: { title(item) }
+                }
+            }
+            if items.count > maxVisible {
+                overflow { overflowCount.frame(width: chipSize, height: 20) }
+            }
+        }
+        .fixedSize() // Rows are as wide as the widest one, not as the panel
+        .padding(5)
+        .clipShape(shape) // The titles are already there while it opens
+    }
+
+    private var side: Alignment { opensToTheLeft ? .trailing : .leading }
+
+    private func row(height: CGFloat, @ViewBuilder icon: () -> some View, @ViewBuilder title: () -> some View) -> some View {
+        HStack(spacing: 0) {
+            if isExpanded && opensToTheLeft { title().padding(.leading, 10).padding(.trailing, 2) }
+            icon().frame(width: chipSize)
+            if isExpanded && !opensToTheLeft { title().padding(.leading, 2).padding(.trailing, 10) }
+        }
+        .frame(height: height)
+        .frame(maxWidth: .infinity, alignment: side)
     }
 
     private var icon: some View {
@@ -501,43 +589,34 @@ struct FloatingWindowsPillCard: View {
             .accessibilityHidden(true)
     }
 
-    private var chips: some View {
-        ForEach(items.prefix(maxVisible)) { item in
-            Button { onSelect(item.windowId) } label: {
-                HStack(spacing: 6) {
-                    AppIconView(app: item.app, size: 19)
-                    CappedWidth(maxWidth: maxLabelWidth) {
-                        Text(item.displayLabel)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                    }
-                }
-                .padding(.horizontal, 7)
-                .padding(.vertical, 4)
-                .frame(maxWidth: isVertical ? .infinity : nil, alignment: .leading)
-            }
-            .buttonStyle(FloatingChipButtonStyle())
-            .help("Bring \(item.app.name) — \(item.displayLabel) to front")
-            .accessibilityLabel("Show hidden floating window \(item.displayLabel) from \(item.app.name)")
+    private func title(_ item: FloatingWindowItem) -> some View {
+        CappedWidth(maxWidth: maxLabelWidth) {
+            Text(item.displayLabel)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .truncationMode(.tail)
         }
     }
 
-    @ViewBuilder
-    private var overflow: some View {
-        if items.count > maxVisible {
-            Button(action: onCycle) {
-                Text("+\(items.count - maxVisible)")
-                    .font(.system(size: 11.5, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, isVertical ? 2 : 4)
-            }
+    private func chip(_ item: FloatingWindowItem, @ViewBuilder label: () -> some View) -> some View {
+        Button(action: { onSelect(item.windowId) }, label: label)
+            .buttonStyle(FloatingChipButtonStyle())
+            .help("Bring \(item.app.name) — \(item.displayLabel) to front")
+            .accessibilityLabel("Show hidden floating window \(item.displayLabel) from \(item.app.name)")
+    }
+
+    private func overflow(@ViewBuilder label: () -> some View) -> some View {
+        Button(action: onCycle, label: label)
             .buttonStyle(FloatingChipButtonStyle())
             .help("Cycle through \(items.count) hidden floating windows")
-        }
+    }
+
+    private var overflowCount: some View {
+        Text("+\(items.count - maxVisible)")
+            .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
     }
 
     @ViewBuilder

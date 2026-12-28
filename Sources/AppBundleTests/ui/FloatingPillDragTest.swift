@@ -38,7 +38,7 @@ final class FloatingPillDragTest {
         press()
         send(.leftMouseUp)
         assertEquals(panel.model.items.count, 1)
-        #expect(panel.settings.draggedSpot == nil)
+        #expect(panel.settings[panel.model.orientation] == nil)
     }
 
     @Test func tinyMoveIsStillAClick() {
@@ -62,7 +62,7 @@ final class FloatingPillDragTest {
         assertClose(card, start.offsetBy(dx: -120, dy: 200))
         send(.leftMouseUp)
         assertClose(card, start.offsetBy(dx: -120, dy: 200))
-        #expect(panel.settings.draggedSpot != nil)
+        #expect(panel.settings[panel.model.orientation] != nil)
         assertEquals(panel.model.items, items)
 
         // It comes back at the same place
@@ -86,14 +86,14 @@ final class FloatingPillDragTest {
         press()
         move(by: 0, 300)
         send(.leftMouseUp)
-        #expect(panel.settings.draggedSpot != nil)
+        #expect(panel.settings[panel.model.orientation] != nil)
 
         press()
         move(by: 10, -280)
         // 20 away from the fixed place, but the magnet already has it closer
         #expect(hypot(card.minX - home.minX, card.minY - home.minY) < 10)
         send(.leftMouseUp)
-        #expect(panel.settings.draggedSpot == nil)
+        #expect(panel.settings[panel.model.orientation] == nil)
         assertEquals(panel.model.spot, .bottom)
     }
 
@@ -105,7 +105,7 @@ final class FloatingPillDragTest {
             move(by: 0, 300)
             move(by: 20, -270)
             send(.leftMouseUp)
-            #expect(panel.settings.draggedSpot == nil)
+            #expect(panel.settings[panel.model.orientation] == nil)
             try await Task.sleep(for: .milliseconds(60))
             if isGrabbed {
                 press()
@@ -125,11 +125,81 @@ final class FloatingPillDragTest {
         }
     }
 
+    @Test func verticalPillIsASlimBarAtTheSideThatOpensInwards() async throws {
+        config.floatingWindowsIndicatorOrientation = .vertical
+        show()
+        let screen = try #require(NSScreen.screens.first { $0.frame.contains(card) }).visibleFrame
+        assertEquals(panel.model.spot, .trailing)
+        assertEquals(panel.model.cardSize.width, FloatingWindowsPillCard.barWidth)
+        assertEquals(card.maxX, screen.maxX - 6)
+
+        let (bar, frame) = (card, panel.frame)
+        panel.hover(true)
+        layOut()
+        #expect(panel.model.cardSize.width > 80)
+        assertEquals(panel.model.cardSize.height, bar.height)
+        // Only the content opens. The bar with the icons stays.
+        assertEquals(panel.frame, frame)
+        assertEquals(card, bar)
+        try await Task.sleep(for: .milliseconds(350)) // Until it's open
+        press()
+        send(.leftMouseUp)
+        assertEquals(panel.model.items.count, 1)
+
+        panel.hover(false)
+        layOut()
+        assertEquals(panel.model.cardSize.width, FloatingWindowsPillCard.barWidth)
+    }
+
+    @Test func openBarClosesUnderTheMouseWhenDragged() {
+        config.floatingWindowsIndicatorOrientation = .vertical
+        show()
+        panel.hover(true)
+        layOut()
+        // Grab a title, which is next to the bar
+        mouse = CGPoint(x: card.minX - 50, y: card.minY + 18)
+        send(.leftMouseDown)
+        move(by: -300, 100)
+        assertEquals(panel.model.isExpanded, false)
+        #expect(card.contains(mouse))
+        panel.hover(true)
+        assertEquals(panel.model.isExpanded, false)
+        send(.leftMouseUp)
+        #expect(card.insetBy(dx: -1, dy: -1).contains(mouse))
+    }
+
+    @Test func eachLayoutRemembersItsPlace() {
+        press()
+        move(by: -200, 300)
+        send(.leftMouseUp)
+        let horizontal = panel.model.spot
+        config.floatingWindowsIndicatorOrientation = .vertical
+        show()
+        assertEquals(panel.model.spot, .trailing)
+        press()
+        move(by: -100_000, 0)
+        send(.leftMouseUp)
+        assertEquals(panel.model.spot, .leading)
+        config.floatingWindowsIndicatorOrientation = .horizontal
+        show()
+        assertEquals(panel.model.spot, horizontal)
+    }
+
+    @Test func layoutChangeDoesNotWaitForTheSettlingPill() {
+        press()
+        move(by: 0, 300)
+        move(by: 20, -270)
+        send(.leftMouseUp)
+        config.floatingWindowsIndicatorOrientation = .vertical
+        show()
+        assertEquals(panel.frame.size, FloatingIndicatorOrientation.vertical.panelSize)
+    }
+
     @Test func pillCannotLeaveTheScreen() throws {
         press()
         move(by: 100_000, 100_000)
         send(.leftMouseUp)
-        assertEquals(panel.settings.draggedSpot, .topTrailing)
+        assertEquals(panel.settings[panel.model.orientation], .topTrailing)
         #expect(NSScreen.screens.contains { $0.visibleFrame.contains(card) })
     }
 
@@ -142,13 +212,15 @@ final class FloatingPillDragTest {
 
     private func show() {
         panel.update(items: items, shortcutHint: nil)
-        panel.contentView?.layoutSubtreeIfNeeded()
+        layOut()
     }
 
-    /// Where the card is on the screen
+    private func layOut() { panel.contentView?.layoutSubtreeIfNeeded() }
+
+    /// Where the card is on the screen. Without the titles, when it's vertical.
     private var card: CGRect {
-        let area = panel.frame.insetBy(dx: FloatingWindowsPillView.padding.width, dy: FloatingWindowsPillView.padding.height)
-        let size = panel.model.cardSize
+        let area = panel.frame.insetBy(dx: FloatingIndicatorOrientation.shadowRoom.width, dy: FloatingIndicatorOrientation.shadowRoom.height)
+        let size = panel.model.closedCardSize
         return CGRect(origin: PillSpace(area: area, size: size).origin(panel.model.spot), size: size)
     }
 
@@ -156,9 +228,9 @@ final class FloatingPillDragTest {
         #expect(abs(a.minX - b.minX) <= 1 && abs(a.minY - b.minY) <= 1 && a.size == b.size, "\(a) \(b)", sourceLocation: sourceLocation)
     }
 
-    /// Presses the last chip, which is close to the bottom right corner of the card
+    /// Presses the last chip, which is at the bottom right
     private func press() {
-        mouse = CGPoint(x: card.maxX - 30, y: card.minY + 18)
+        mouse = CGPoint(x: card.maxX - min(30, card.width / 2), y: card.minY + 18)
         send(.leftMouseDown)
     }
 

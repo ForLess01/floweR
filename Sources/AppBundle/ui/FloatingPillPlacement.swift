@@ -1,18 +1,31 @@
 import AppKit
 import SwiftUI
 
-/// Whether the pill lists the hidden floating windows side by side or one below the other
+/// A pill with titles for the top or bottom of the screen, or a slim bar of app icons for its sides
 enum FloatingIndicatorOrientation: String, CaseIterable, Sendable {
     case horizontal
     case vertical
 
     var title: String { rawValue.capitalized(with: nil) }
 
+    /// Around the pill, inside of the panel
+    static let shadowRoom = CGSize(width: 18, height: 16)
+
     /// Room for the biggest pill and its shadow. Clicks go through the part that the pill doesn't use.
     var panelSize: CGSize {
         switch self {
             case .horizontal: CGSize(width: 640, height: 84)
-            case .vertical: CGSize(width: 260, height: 200)
+            // The bar opens to one side to show the titles, so there's room for them on both
+            case .vertical: CGSize(width: 440, height: 230)
+        }
+    }
+
+    /// From the edge of the screen to the panel, which has room for the shadow around the pill
+    var panelMargin: CGSize {
+        switch self {
+            case .horizontal: CGSize(width: 6, height: 6)
+            // The bar itself is close to the edge, so the room for the shadow sticks out of the screen
+            case .vertical: CGSize(width: 6 - Self.shadowRoom.width, height: 6 - Self.shadowRoom.height)
         }
     }
 }
@@ -42,7 +55,50 @@ struct PillSpace: Equatable {
     }
 }
 
-/// Pulls the dragged pill to its fixed place when it gets close
+/// The places that attract the dragged pill
+struct PillMagnets {
+    enum Snap: Equatable {
+        case place(UnitPoint)
+        case edge
+    }
+
+    /// The fixed place
+    let home: UnitPoint
+    private let places: [UnitPoint]
+    private let hasStickySides: Bool
+
+    init(orientation: FloatingIndicatorOrientation, noticePosition: NoticePosition) {
+        switch orientation {
+            case .horizontal:
+                home = floatingIndicatorPosition(noticePosition: noticePosition).anchor
+                places = [home]
+                hasStickySides = false
+            case .vertical:
+                home = noticePosition == .centerRight ? .leading : .trailing
+                places = [.leading, .trailing, .bottom]
+                hasStickySides = true
+        }
+    }
+
+    /// Where the pill goes when the mouse wants it at `wanted`, and the spot it takes when you drop it there
+    func attract(_ wanted: CGPoint, in space: PillSpace) -> (origin: CGPoint, spot: UnitPoint, snap: Snap?) {
+        var spot = space.spot(wanted)
+        var origin = space.origin(spot)
+        var snap: Snap?
+        if hasStickySides {
+            let side = UnitPoint(x: spot.x < 0.5 ? 0 : 1, y: spot.y)
+            let pull = PillMagnet.pull(origin, to: space.origin(side))
+            if pull.isCaught { (origin, spot, snap) = (pull.origin, side, .edge) }
+        }
+        for place in places {
+            let pull = PillMagnet.pull(origin, to: space.origin(place))
+            if pull.isCaught { return (pull.origin, place, .place(place)) }
+        }
+        return (origin, spot, snap)
+    }
+}
+
+/// Pulls the pill to a place when it gets close
 enum PillMagnet {
     /// Slightly more than the height of the pill, so that you can still place it right next to its fixed place
     static let radius: CGFloat = 48
@@ -62,24 +118,30 @@ enum PillMagnet {
     }
 }
 
+/// Where the user left the pill, for each orientation. nil means its fixed place.
 /// Stored in the preferences of the app, not in the config
 struct PillSettings {
-    static let draggedSpotKey = "floatingWindowsIndicatorSpot"
     var defaults: UserDefaults = .standard
 
-    /// Where the user left the pill. nil means its fixed place
-    var draggedSpot: UnitPoint? {
+    subscript(orientation: FloatingIndicatorOrientation) -> UnitPoint? {
         get {
-            guard let raw = defaults.array(forKey: Self.draggedSpotKey) as? [Double], raw.count == 2,
+            guard let raw = defaults.array(forKey: key(orientation)) as? [Double], raw.count == 2,
                   raw.allSatisfy({ (0 ... 1).contains($0) }) else { return nil }
             return UnitPoint(x: raw[0], y: raw[1])
         }
-        set {
+        nonmutating set {
             if let newValue {
-                defaults.set([Double(newValue.x), Double(newValue.y)], forKey: Self.draggedSpotKey)
+                defaults.set([Double(newValue.x), Double(newValue.y)], forKey: key(orientation))
             } else {
-                defaults.removeObject(forKey: Self.draggedSpotKey)
+                defaults.removeObject(forKey: key(orientation))
             }
+        }
+    }
+
+    private func key(_ orientation: FloatingIndicatorOrientation) -> String {
+        switch orientation {
+            case .horizontal: "floatingWindowsIndicatorSpot"
+            case .vertical: "floatingWindowsIndicatorVerticalSpot"
         }
     }
 }

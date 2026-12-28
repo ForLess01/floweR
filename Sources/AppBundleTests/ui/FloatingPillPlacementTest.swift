@@ -68,6 +68,46 @@ struct FloatingPillPlacementTest {
         assertEquals(PillMagnet.pull(border, to: home).isCaught, false)
     }
 
+    @Test func horizontalPillIsOnlyAttractedByItsFixedPlace() {
+        let space = PillSpace(area: screen, size: CGSize(width: 200, height: 40))
+        let magnets = PillMagnets(orientation: .horizontal, noticePosition: .topCenter)
+        assertEquals(magnets.home, .bottom)
+        assertEquals(PillMagnets(orientation: .horizontal, noticePosition: .bottomCenter).home, .bottomTrailing)
+
+        let nearHome = magnets.attract(CGPoint(x: 510, y: 60), in: space)
+        assertEquals(nearHome.spot, .bottom)
+        assertEquals(nearHome.snap, .place(.bottom))
+        let nearEdge = magnets.attract(CGPoint(x: 110, y: 400), in: space)
+        assertEquals(nearEdge.snap, nil)
+        assertEquals(nearEdge.origin, CGPoint(x: 110, y: 400))
+    }
+
+    @Test func verticalPillSticksToTheSidesAndToTheBottom() {
+        let space = PillSpace(area: screen, size: CGSize(width: 40, height: 100))
+        let magnets = PillMagnets(orientation: .vertical, noticePosition: .topCenter)
+        assertEquals(magnets.home, .trailing)
+        // Notices are already there
+        assertEquals(PillMagnets(orientation: .vertical, noticePosition: .centerRight).home, .leading)
+
+        for place in [UnitPoint.leading, .trailing, .bottom] {
+            let origin = space.origin(place)
+            let near = magnets.attract(CGPoint(x: origin.x + (place.x > 0.5 ? -10 : 10), y: origin.y + 15), in: space)
+            assertEquals(near.spot, place)
+            assertEquals(near.snap, .place(place))
+        }
+
+        // Any height is fine at the sides
+        let side = magnets.attract(CGPoint(x: 1050, y: 500), in: space)
+        assertEquals(side.snap, .edge)
+        assertEquals(side.spot.x, 1)
+        assertEquals(side.origin.y, 500)
+        #expect(side.origin.x > 1050 && side.origin.x < 1060)
+
+        let free = magnets.attract(CGPoint(x: 400, y: 400), in: space)
+        assertEquals(free.snap, nil)
+        assertEquals(free.origin, CGPoint(x: 400, y: 400))
+    }
+
     @Test func settlingOvershootsAndEndsInPlace() {
         #expect(abs(PillMagnet.settle(0)) < 0.0001)
         assertEquals(PillMagnet.settle(1), 1)
@@ -79,16 +119,20 @@ struct FloatingPillPlacementTest {
         let suite = "rspace-pill-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        var settings = PillSettings(defaults: defaults)
-        #expect(settings.draggedSpot == nil)
-        settings.draggedSpot = UnitPoint(x: 0.25, y: 0.75)
-        assertEquals(PillSettings(defaults: defaults).draggedSpot, UnitPoint(x: 0.25, y: 0.75))
-        settings.draggedSpot = nil
-        #expect(PillSettings(defaults: defaults).draggedSpot == nil)
+        let settings = PillSettings(defaults: defaults)
+        #expect(settings[.horizontal] == nil)
+        settings[.horizontal] = UnitPoint(x: 0.25, y: 0.75)
+        assertEquals(PillSettings(defaults: defaults)[.horizontal], UnitPoint(x: 0.25, y: 0.75))
+        // A good place for one layout is a bad one for the other
+        #expect(settings[.vertical] == nil)
+        settings[.vertical] = .leading
+        settings[.horizontal] = nil
+        #expect(PillSettings(defaults: defaults)[.horizontal] == nil)
+        assertEquals(PillSettings(defaults: defaults)[.vertical], .leading)
         // Broken or out of range values fall back to the fixed place
         for broken in [[0.5], [0.5, 7], [Double.nan, 0]] {
-            defaults.set(broken, forKey: PillSettings.draggedSpotKey)
-            #expect(PillSettings(defaults: defaults).draggedSpot == nil)
+            defaults.set(broken, forKey: "floatingWindowsIndicatorSpot")
+            #expect(PillSettings(defaults: defaults)[.horizontal] == nil)
         }
     }
 }
