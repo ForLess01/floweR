@@ -81,7 +81,9 @@ public final class FloatingWindowsPanel: NSPanelHud {
             return
         }
         let workspace = globalFocus.workspace
-        let floating = workspace.existingFloatingWindows.filter { $0.lifeStatus.isInhabited && !$0.isHiddenInCorner }
+        let floating = workspace.existingFloatingWindows.filter {
+            $0.lifeStatus.isInhabited && !$0.isHiddenInCorner && !scratchpad.isActivePeekWindow($0)
+        }
         guard !floating.isEmpty else {
             update(items: [], shortcutHint: nil)
             return

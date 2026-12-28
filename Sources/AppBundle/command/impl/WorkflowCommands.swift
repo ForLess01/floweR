@@ -35,6 +35,16 @@ struct DrawerCommand: Command {
     }
 }
 
+struct ScratchpadCommand: Command {
+    let args: ScratchpadCmdArgs
+    let shouldResetClosedWindowsCache = true
+
+    func run(_ env: CmdEnv, _ io: CmdIo) async -> BinaryExitCode {
+        guard !serverArgs.isReadOnly else { return .fail(io.err("Can't use scratchpad in read-only mode")) }
+        return await scratchpad.toggle(app: args.app.val, io)
+    }
+}
+
 struct PlacementCommand: Command {
     let args: PlacementCmdArgs
     let shouldResetClosedWindowsCache = false

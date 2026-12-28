@@ -275,6 +275,9 @@ private func runOnWindowDetectedWithoutUndo(_ window: Window) async {
     switch window.windowParentCases {
         case .tilingContainer, .floatingWindowsContainer, .macosMinimizedWindowsContainer,
              .macosFullscreenWindowsContainer, .macosHiddenAppsWindowsContainer:
+            if await scratchpad.adoptLaunchedWindowIfNeeded(window) {
+                return
+            }
             let layout = global_layoutForNextDetectedWindow
             global_layoutForNextDetectedWindow = nil
             defer {

@@ -146,6 +146,9 @@ extension Workspace {
     if onFocusChangedRecursionGuard { return }
     onFocusChangedRecursionGuard = true
     defer { onFocusChangedRecursionGuard = false }
+    if scratchpad.hasActivePeek {
+        await scratchpad.handleFocusChanged(to: focus)
+    }
     if hasFocusChanged {
         _ = await onFocusChanged(.defaultEnv, CmdIoImpl.emptyStdinIgnoringOut, focus)
     }

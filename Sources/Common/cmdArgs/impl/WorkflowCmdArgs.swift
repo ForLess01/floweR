@@ -89,3 +89,25 @@ func parsePlacementCmdArgs(_ args: StrArrSlice) -> ParsedCmd<PlacementCmdArgs> {
             ($0.action.val == .forget) == ($0.app != nil) && $0.app?.isEmpty != true
         }
 }
+
+public struct ScratchpadCmdArgs: CmdArgs {
+    public var commonState: CmdArgsCommonState
+    public var app: Lateinit<String> = .uninitialized
+
+    public init(rawArgs: StrArrSlice) { commonState = .init(rawArgs) }
+
+    public static let parser: CmdParser<Self> = .init(
+        kind: .scratchpad,
+        help: scratchpad_help_generated,
+        flags: [:],
+        posArgs: [
+            doubleDashArg(mandatory: false),
+            newMandatoryPosArgParser(\.app, consumeStrCliArg, placeholder: "<app>"),
+        ],
+    )
+}
+
+func parseScratchpadCmdArgs(_ args: StrArrSlice) -> ParsedCmd<ScratchpadCmdArgs> {
+    parseSpecificCmdArgs(ScratchpadCmdArgs(rawArgs: args), args)
+        .filter("Enter an app bundle id or name") { !$0.app.val.trim().isEmpty }
+}

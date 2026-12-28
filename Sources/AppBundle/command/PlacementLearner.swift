@@ -160,6 +160,7 @@ final class PlacementLearner {
 
     /// Call when the user is working with `window`
     func windowUsed(_ window: Window) {
+        guard !scratchpad.isActivePeekWindow(window) else { return }
         guard window.parent is TilingContainer, let workspace = window.nodeWorkspace else { return }
         let logicalName = workspace.logicalName
         let now = now()

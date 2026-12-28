@@ -39,6 +39,7 @@ let subcommandDescriptions = [
     ["  resize", "Resize the focused window"],
     ["  run-callback", "Run AeroSpace config callbacks on demand"],
     ["  scene", "Save and restore named work scenes"],
+    ["  scratchpad", "Temporarily float an app over the current workspace and return it when dismissed"],
     ["  split", "Split focused window"],
     ["  subscribe", "Subscribe to AeroSpace events and receive notifications via socket"],
     ["  summon-workspace", "Move the requested workspace to the focused monitor."],

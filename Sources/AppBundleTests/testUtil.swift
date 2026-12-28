@@ -55,6 +55,7 @@ func setUpWorkspacesForTests() {
     config.modes = [mainModeId: Mode(bindings: [:])]
     config.persistentWorkspaces = []
     placementLearner = PlacementLearner()
+    scratchpad.reset()
     testMonitorInfos = nil
     monitorTopology.reset()
     resetFocusCacheForTests()
@@ -64,6 +65,9 @@ func setUpWorkspacesForTests() {
         for child in workspace.children {
             child.unbindFromParent()
         }
+    }
+    for child in macosMinimizedWindowsContainer.children {
+        child.unbindFromParent()
     }
     let setupWs = Workspace.get(byName: "setUpWorkspacesForTests")
     check(mainMonitorInfo.setVisibleWorkspace(setupWs))

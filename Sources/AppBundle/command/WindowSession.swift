@@ -72,7 +72,7 @@ final class WindowSession {
     }
 
     func save() async {
-        guard isRestoreDone else { return }
+        guard isRestoreDone, !scratchpad.hasActivePeek else { return }
         let layout = WorkflowLayout()
         let topology = monitorTopology.exportState()
         guard layout.workspaces != lastSavedLayout || topology != lastSavedTopology else { return }

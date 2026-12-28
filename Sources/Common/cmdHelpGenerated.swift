@@ -159,6 +159,9 @@ let scene_help_generated = """
     USAGE: scene list
        OR: scene (save|apply|delete) [--] <name>
     """
+let scratchpad_help_generated = """
+    USAGE: scratchpad [--] <app>
+    """
 let split_help_generated = """
     USAGE: split [-h|--help] [--window-id <window-id>] (horizontal|vertical|opposite)
     """

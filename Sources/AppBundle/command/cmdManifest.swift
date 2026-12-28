@@ -82,6 +82,8 @@ extension CmdArgs {
                 command = RunCallbackCommand(args: self as! RunCallbackCmdArgs)
             case .scene:
                 command = SceneCommand(args: self as! SceneCmdArgs)
+            case .scratchpad:
+                command = ScratchpadCommand(args: self as! ScratchpadCmdArgs)
             case .split:
                 command = SplitCommand(args: self as! SplitCmdArgs)
             case .subscribe:
