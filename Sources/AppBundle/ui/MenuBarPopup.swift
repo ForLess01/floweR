@@ -125,22 +125,8 @@ private struct WorkspacesPage: View {
             let empty = viewModel.workspaces.filter { $0.apps.isEmpty && !$0.isVisible }
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(used, id: \.name) { workspace in
-                    HStack(spacing: 4) {
-                        Button { focus(workspace, token) } label: { WorkspaceRow(workspace: workspace) }
-                            .buttonStyle(HighlightButtonStyle(isOn: workspace.isFocused))
-                        if viewModel.monitorCount > 1 && !workspace.isSpanned {
-                            Button { swapToNextMonitor(workspace, token) } label: {
-                                Image(systemName: "arrow.left.arrow.right")
-                                    .font(.caption2.weight(.medium))
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 22, height: 22)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(HighlightButtonStyle())
-                            .help("Move or swap workspace \(workspace.name) to next display")
-                            .accessibilityLabel("Move or swap workspace \(workspace.name) to next display")
-                        }
-                    }
+                    Button { focus(workspace, token) } label: { WorkspaceRow(workspace: workspace) }
+                        .buttonStyle(HighlightButtonStyle(isOn: workspace.isFocused))
                 }
             }
             if !empty.isEmpty {
@@ -165,21 +151,34 @@ private struct WorkspacesPage: View {
 
     private func multiScreenHeader(_ token: RunSessionGuard) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: "display.2")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(viewModel.isFocusedWorkspaceSpanned ? Color.accentColor : Color.secondary)
-            Text("Workspace \(viewModel.focusedWorkspaceName) on all screens")
-                .font(.caption.weight(.medium))
-                .lineLimit(1)
-                .truncationMode(.tail)
+            WorkspaceBadge(name: viewModel.focusedWorkspaceName, size: 22)
+            HStack(spacing: 6) {
+                Image(systemName: "display.2")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(viewModel.isFocusedWorkspaceSpanned ? Color.accentColor : Color.secondary)
+                Text("All screens")
+                    .font(.caption.weight(.medium))
+                    .lineLimit(1)
+                Toggle("Use workspace \(viewModel.focusedWorkspaceName) on all screens", isOn: Binding(
+                    get: { viewModel.isFocusedWorkspaceSpanned },
+                    set: { enabled in setSpanned(enabled, token) },
+                ))
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+            }
             Spacer(minLength: 0)
-            Toggle("Use workspace \(viewModel.focusedWorkspaceName) on all screens", isOn: Binding(
-                get: { viewModel.isFocusedWorkspaceSpanned },
-                set: { enabled in setSpanned(enabled, token) },
-            ))
-            .labelsHidden()
-            .toggleStyle(.switch)
-            .controlSize(.mini)
+            Button { swapFocusedToNextMonitor(token) } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "arrow.left.arrow.right")
+                    Text("Swap")
+                }
+                .font(.caption.weight(.medium))
+            }
+            .buttonStyle(HighlightButtonStyle())
+            .disabled(viewModel.isFocusedWorkspaceSpanned)
+            .help("Swap workspace \(viewModel.focusedWorkspaceName) with next display")
+            .accessibilityLabel("Swap workspace \(viewModel.focusedWorkspaceName) with next display")
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
@@ -203,10 +202,11 @@ private struct WorkspacesPage: View {
         }
     }
 
-    private func swapToNextMonitor(_ workspace: WorkspaceViewModel, _ token: RunSessionGuard) {
+    private func swapFocusedToNextMonitor(_ token: RunSessionGuard) {
+        let workspaceName = viewModel.focusedWorkspaceName
         Task.startUnstructured {
             try await runLightSession(.menuBarButton, token) {
-                let ws = Workspace.get(byName: workspace.name)
+                let ws = Workspace.get(byName: workspaceName)
                 if case .success(let targetMonitor) = MonitorTarget.relative(.next).resolve(ws.workspaceMonitorInfo, wrapAround: true) {
                     _ = moveOrSwapWorkspace(ws, to: targetMonitor)
                 }
