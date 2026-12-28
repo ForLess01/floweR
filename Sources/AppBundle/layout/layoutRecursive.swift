@@ -125,8 +125,8 @@ extension TilingContainer {
 
         let inhabitedChildren = inhabitedChildren
 
-        guard let delta = ((orientation == .h ? width : height) - CGFloat(inhabitedChildren.sumOfDouble { $0.getWeight(orientation) }))
-            .div(inhabitedChildren.count) else { return }
+        let targetLength = orientation == .h ? width : height
+        guard !inhabitedChildren.isEmpty else { return }
 
         let lastIndex = inhabitedChildren.indices.last
         let rawGap = context.resolvedGaps.inner.get(orientation).toDouble()
@@ -136,8 +136,17 @@ extension TilingContainer {
         // 3. Multiple children. Layout child in the middle
         // 4. Single child
         let gaps = inhabitedChildren.indices.map { i in rawGap - (i == 0 ? rawGap / 2 : 0) - (i == lastIndex ? rawGap / 2 : 0) }
-        for child in inhabitedChildren {
-            child.setWeight(orientation, child.getWeight(orientation) + delta)
+        // Scale weights proportionally so tile ratios survive moving between monitors of different sizes.
+        let currentTotal = CGFloat(inhabitedChildren.sumOfDouble { $0.getWeight(orientation) })
+        if currentTotal > 0, targetLength > 0 {
+            let scale = targetLength / currentTotal
+            for child in inhabitedChildren {
+                child.setWeight(orientation, child.getWeight(orientation) * scale)
+            }
+        } else if let equalWeight = targetLength.div(inhabitedChildren.count) {
+            for child in inhabitedChildren {
+                child.setWeight(orientation, equalWeight)
+            }
         }
         // Tiles get at least the minimum size of their windows, so apps that refuse to shrink don't overlap
         // their neighbours. Only the sizes change, the stored weights stay as the user left them.

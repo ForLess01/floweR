@@ -70,6 +70,9 @@ private struct FrozenFocus: AeroAny, Equatable, Sendable {
 
     _focus = newFocus.frozen
     let status = newFocus.workspace.workspaceMonitorInfo.setVisibleWorkspace(newFocus.workspace)
+    if status {
+        monitorTopology.handleFocusChanged(from: oldFocus.workspace, to: newFocus.workspace)
+    }
 
     newFocus.windowOrNil?.markAsMostRecentChild()
     return status
@@ -125,12 +128,14 @@ extension Workspace {
     var hasFocusChanged = false
     var hasFocusedWorkspaceChanged = false
     var hasFocusedMonitorChanged = false
+    let oldLogicalWorkspace = parseSpanSliceName(_lastKnownFocus.workspaceName)?.owner ?? _lastKnownFocus.workspaceName
+    let newLogicalWorkspace = focus.workspace.logicalName
     if frozenFocus != _lastKnownFocus {
         _prevFocus = _lastKnownFocus
         hasFocusChanged = true
     }
-    if frozenFocus.workspaceName != _lastKnownFocus.workspaceName {
-        _prevFocusedWorkspaceName = _lastKnownFocus.workspaceName
+    if newLogicalWorkspace != oldLogicalWorkspace {
+        _prevFocusedWorkspaceName = oldLogicalWorkspace
         hasFocusedWorkspaceChanged = true
     }
     if frozenFocus.monitorId_oneBased != _lastKnownFocus.monitorId_oneBased {
@@ -145,7 +150,7 @@ extension Workspace {
         _ = await onFocusChanged(.defaultEnv, CmdIoImpl.emptyStdinIgnoringOut, focus)
     }
     if let _prevFocusedWorkspaceName, hasFocusedWorkspaceChanged {
-        onWorkspaceChanged(_prevFocusedWorkspaceName, frozenFocus.workspaceName, focus)
+        onWorkspaceChanged(_prevFocusedWorkspaceName, newLogicalWorkspace, focus)
     }
     if hasFocusedMonitorChanged {
         _ = await onFocusedMonitorChanged(.defaultEnv, CmdIoImpl.emptyStdinIgnoringOut, focus)
@@ -154,7 +159,7 @@ extension Workspace {
 
 @MainActor func onFocusedMonitorChanged(_ env: CmdEnv, _ io: CmdIo, _ focus: LiveFocus) async -> Int32ExitCode {
     broadcastEvent(.focusedMonitorChanged(
-        workspace: focus.workspace.name,
+        workspace: focus.workspace.logicalName,
         monitorId_oneBased: focus.workspace.workspaceMonitorInfo.monitorId_oneBased ?? 0,
     ))
     return await config.onFocusedMonitorChanged.run(env.withFocus(focus), io)
@@ -163,7 +168,7 @@ extension Workspace {
 @MainActor func onFocusChanged(_ env: CmdEnv, _ io: CmdIo, _ focus: LiveFocus) async -> Int32ExitCode {
     broadcastEvent(.focusChanged(
         windowId: focus.windowOrNil?.windowId,
-        workspace: focus.workspace.name,
+        workspace: focus.workspace.logicalName,
     ))
     return await config.onFocusChanged.run(env.withFocus(focus), io)
 }
@@ -174,7 +179,7 @@ extension Workspace {
         prevWorkspace: oldWorkspace,
     ))
     if config.showWorkspaceNotice && !isUnitTest {
-        NoticePanel.shared.show(Notice(content: .workspace(name: newWorkspace, apps: focus.workspace.appBadges)))
+        NoticePanel.shared.show(Notice(content: .workspace(name: newWorkspace, apps: focus.workspace.logicalAppBadges)))
     }
     if let exec = config.execOnWorkspaceChange.first {
         let process = Process()

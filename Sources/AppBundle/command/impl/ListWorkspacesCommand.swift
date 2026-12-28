@@ -6,17 +6,19 @@ struct ListWorkspacesCommand: Command {
     /*conforms*/ let shouldResetClosedWindowsCache = false
 
     func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode {
-        var result: [Workspace] = Workspace.all
+        var result: [Workspace] = Workspace.userWorkspaces
         if let visible = args.filteringFlags.visible {
-            result = result.filter { $0.isVisible == visible }
+            result = result.filter { $0.logicalFamily.contains(where: \.isVisible) == visible }
         }
         if !args.filteringFlags.onMonitors.isEmpty {
             let monitors: Set<Point> = args.filteringFlags.onMonitors.resolveMonitors(io)
             if monitors.isEmpty { return .fail }
-            result = result.filter { monitors.contains($0.workspaceMonitorInfo.rect.topLeftCorner) }
+            result = result.filter { ws in
+                ws.logicalFamily.contains { monitors.contains($0.workspaceMonitorInfo.rect.topLeftCorner) }
+            }
         }
         if let empty = args.filteringFlags.empty {
-            result = result.filter { $0.isEffectivelyEmpty == empty }
+            result = result.filter { $0.logicalFamily.allSatisfy(\.isEffectivelyEmpty) == empty }
         }
 
         lazy var list = result.map() { AeroObj.workspace($0) }

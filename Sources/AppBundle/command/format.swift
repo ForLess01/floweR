@@ -165,9 +165,9 @@ extension FormatVar {
                 }
             case (.workspace(let w), .workspace(let f)):
                 return switch f {
-                    case .workspaceName: .success(.string(w.name))
-                    case .workspaceVisible: .success(.bool(w.isVisible))
-                    case .workspaceFocused: .success(.bool(globalFocus.workspace == w))
+                    case .workspaceName: .success(.string(w.logicalName))
+                    case .workspaceVisible: .success(.bool(w.logicalFamily.contains(where: \.isVisible)))
+                    case .workspaceFocused: .success(.bool(globalFocus.workspace.logicalName == w.logicalName))
                     case .workspaceRootContainerLayout: .success(.string(toLayoutString(tc: w.rootTilingContainer)))
                 }
             case (.monitor(let m), .monitor(let f)):

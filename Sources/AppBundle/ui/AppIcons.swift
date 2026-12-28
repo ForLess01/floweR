@@ -31,6 +31,15 @@ extension Workspace {
         var seen: Set<AppBadge> = []
         return allLeafWindowsRecursive.map { AppBadge($0.app) }.filter { seen.insert($0).inserted }
     }
+
+    /// Apps across this workspace and all its multi-screen slices, one per app
+    @MainActor var logicalAppBadges: [AppBadge] {
+        var seen: Set<AppBadge> = []
+        return logicalFamily
+            .flatMap(\.allLeafWindowsRecursive)
+            .map { AppBadge($0.app) }
+            .filter { seen.insert($0).inserted }
+    }
 }
 
 /// App icons, looked up once per app because asking macOS for them reads the disk

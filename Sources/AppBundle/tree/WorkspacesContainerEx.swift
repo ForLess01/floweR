@@ -22,7 +22,7 @@ extension WorkspacesContainer {
 
     @MainActor func bindWorkspace(_ workspace: Workspace) -> Bool {
         guard let parent = parent as? Monitor else { return false }
-        if !isValidAssignment(workspace: workspace, point: parent.info.rect.topLeftCorner) { return false }
+        if !isValidAssignment(workspace: workspace, monitor: parent.info) { return false }
         workspace.bind(to: self, adaptiveWeight: 1, index: INDEX_BIND_LAST)
         return true
     }
@@ -35,24 +35,30 @@ extension WorkspacesContainer {
 
 // todo accepting point parameter looks suboptimal
 @MainActor private func getStubWorkspace(forPoint point: Point) -> Workspace {
-    let container = point.monitorApproximation.toMonitorOrRearrangeMonitors().getWorkspacesContainerOrCreate()
-    if let prev = container.prevVisibleWorkspaceName.map({ Workspace.get(byName: $0) }),
-       !prev.isVisible && prev.workspaceMonitorInfo.rect.topLeftCorner == point && prev.forceAssignedMonitorInfo == nil
+    let monitor = point.monitorApproximation.toMonitorOrRearrangeMonitors()
+    let container = monitor.getWorkspacesContainerOrCreate()
+    if let prev = container.prevVisibleWorkspaceName.flatMap({ Workspace.existing(byName: $0) }),
+       !prev.isSpanSlice && !prev.isVisible && prev.workspaceMonitorInfo.persistentId == monitor.info.persistentId && prev.forceAssignedMonitorInfo == nil
     {
         return prev
     }
-    if let candidate = container.mostRecentChild as? Workspace {
+    if let candidate = container._mruChildren.lazy.compactMap({ $0 as? Workspace }).first(where: { !$0.isSpanSlice && !$0.isVisible })
+        ?? container.children.filterIsInstance(of: Workspace.self).first(where: { !$0.isSpanSlice && !$0.isVisible })
+    {
         return candidate
     }
     return (1 ... Int.max).lazy
         .map { Workspace.get(byName: String($0)) }
-        .first { $0.isEffectivelyEmpty && !$0.isVisible && !config.persistentWorkspaces.contains($0.name) && $0.forceAssignedMonitorInfo == nil }
+        .first { !$0.isSpanSlice && $0.isEffectivelyEmpty && !$0.isVisible && !config.persistentWorkspaces.contains($0.name) && $0.forceAssignedMonitorInfo == nil }
         .orDie("Can't create empty workspace")
 }
 
-@MainActor private func isValidAssignment(workspace: Workspace, point: Point) -> Bool {
-    switch workspace.forceAssignedMonitorInfo {
-        case let forceAssigned? where forceAssigned.rect.topLeftCorner != point: false
+@MainActor private func isValidAssignment(workspace: Workspace, monitor: MonitorInfo) -> Bool {
+    if let spanMonitorId = workspace.spanMonitorId {
+        return spanMonitorId == monitor.persistentId
+    }
+    return switch workspace.forceAssignedMonitorInfo {
+        case let forceAssigned? where forceAssigned.persistentId != monitor.persistentId: false
         default: true
     }
 }

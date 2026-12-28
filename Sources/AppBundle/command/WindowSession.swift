@@ -17,6 +17,7 @@ final class WindowSession {
     private var isRestoreDone = false
     private var saveTask: Task<(), Never>?
     private var lastSavedLayout: [String: WorkspaceLayout]?
+    private var lastSavedTopology: MonitorTopologyState?
 
     /// Storage used by unit tests instead of the app preferences
     private(set) var testStore: Data?
@@ -52,6 +53,10 @@ final class WindowSession {
         matches = matches.filter { $0.value.isBound && $0.value.lifeStatus != .dead }
         guard !matches.isEmpty else { return false }
         session.layout.restore(matches)
+        if let topology = session.topology {
+            let windowIdMap = Dictionary(uniqueKeysWithValues: matches.map { ($0.key, $0.value.windowId) })
+            monitorTopology.importState(topology, windowIdMap: windowIdMap)
+        }
         return true
     }
 
@@ -69,7 +74,8 @@ final class WindowSession {
     func save() async {
         guard isRestoreDone else { return }
         let layout = WorkflowLayout()
-        guard layout.workspaces != lastSavedLayout else { return }
+        let topology = monitorTopology.exportState()
+        guard layout.workspaces != lastSavedLayout || topology != lastSavedTopology else { return }
         let windows = managedWindows()
         let identities = await windowIdentities(windows)
         // The layout changed while reading titles. The next scheduled save will catch up.
@@ -79,6 +85,7 @@ final class WindowSession {
             apps: windows.compactMapValues(appKey),
             identities: identities,
             savedAt: Date(),
+            topology: topology,
         )
         guard let data = try? JSONEncoder().encode(session) else { return }
         if isUnitTest {
@@ -87,6 +94,7 @@ final class WindowSession {
             UserDefaults.standard.set(data, forKey: storageKey)
         }
         lastSavedLayout = layout.workspaces
+        lastSavedTopology = topology
     }
 
     private func load() -> SavedSession? {
@@ -115,6 +123,7 @@ private struct SavedSession: Codable {
     let apps: [OpaqueWindowId: String]
     let identities: [OpaqueWindowId: SceneWindowIdentity]
     let savedAt: Date
+    let topology: MonitorTopologyState?
 }
 
 @MainActor private func appKey(_ window: Window) -> String? {

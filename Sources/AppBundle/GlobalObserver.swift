@@ -2,6 +2,22 @@ import AppKit
 import Common
 
 enum GlobalObserver {
+    @MainActor private static var screenParametersDebounceTask: Task<(), Never>? = nil
+
+    private static func onScreenParametersChanged(_ notification: Notification) {
+        let notifName = notification.name.rawValue
+        Task.startUnstructured { @MainActor in
+            if !TrayMenuModel.shared.isEnabled { return }
+            // Coalesce bursts of intermediate screen parameter notifications during display hotplug / wake.
+            screenParametersDebounceTask?.cancel()
+            screenParametersDebounceTask = Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(200))
+                guard !Task.isCancelled, TrayMenuModel.shared.isEnabled else { return }
+                scheduleCancellableCompleteRefreshSession(.globalObserver(notifName))
+            }
+        }
+    }
+
     private static func onNotif(_ notification: Notification) {
         // Third line of defence against lock screen window. See: closedWindowsCache
         // Second and third lines of defence are technically needed only to avoid potential flickering
@@ -52,7 +68,7 @@ enum GlobalObserver {
         nc.addObserver(forName: NSWorkspace.didUnhideApplicationNotification, object: nil, queue: .main, using: onNotif)
         nc.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main, using: onNotif)
         nc.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main, using: onNotif)
-        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main, using: onNotif)
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main, using: onScreenParametersChanged)
 
         NSEvent.addGlobalMonitorForEvents(matching: .leftMouseUp) { _ in
             guard let token: RunSessionGuard = .isServerEnabled else { return }

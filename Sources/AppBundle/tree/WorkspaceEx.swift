@@ -65,10 +65,29 @@ extension Workspace {
     }
 
     @MainActor var forceAssignedMonitorInfo: MonitorInfo? {
+        if isSpanSlice || monitorTopology.isSpanned(logicalName) { return nil }
         guard let monitorDescriptions = config.workspaceToMonitorForceAssignment[name] else { return nil }
         let sortedMonitors = globalSortedMonitorInfos
         return monitorDescriptions.lazy
             .compactMap { $0.resolveMonitorInfo(sortedMonitors: sortedMonitors) }
             .first
+    }
+
+    /// Primary workspace for a slice, or self for a normal workspace
+    @MainActor var primaryWorkspace: Workspace {
+        if let owner = spanOwnerName {
+            return Workspace.get(byName: owner)
+        }
+        return self
+    }
+
+    /// All workspaces belonging to the same logical workspace (primary + any active span slices)
+    @MainActor var logicalFamily: [Workspace] {
+        Workspace.family(for: logicalName)
+    }
+
+    /// True if this logical workspace is currently spanned across all screens
+    @MainActor var isSpanned: Bool {
+        monitorTopology.isSpanned(logicalName)
     }
 }

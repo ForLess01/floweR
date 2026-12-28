@@ -114,13 +114,14 @@ final class PlacementLearner {
 
     /// Call after the user moved `window` to another workspace
     func recordManualMove(_ window: Window, from source: Workspace?, to target: Workspace) {
-        guard Self.learnsFromMoves, source != target else { return }
+        guard Self.learnsFromMoves, source?.logicalName != target.logicalName else { return }
         let id = window.windowId
         let now = now()
-        var source = source?.name
+        var source = source?.logicalName
+        let targetName = target.logicalName
         overflowed.remove(id)
         justOpened[id] = nil
-        stays[id] = Stay(workspace: target.name, since: now)
+        stays[id] = Stay(workspace: targetName, since: now)
 
         // Passing through a workspace, or going back and forth, is one decision
         var reverted: ManualMove?
@@ -132,7 +133,7 @@ final class PlacementLearner {
         let app = window.app.rawAppBundleId.flatMap { configPlacedApps.contains($0) ? nil : $0 }
         let placed = autoPlaced.removeValue(forKey: id).flatMap { now.timeIntervalSince($0.at) <= correctionWindow ? $0 : nil }
         let rejected = (reverted?.rejected ?? placed).flatMap { $0.workspace == source ? $0 : nil }
-        guard source != target.name else {
+        guard source != targetName else {
             autoPlaced[id] = rejected // Back where RSpace put it
             conclude(app, window.app.name, reverted: reverted)
             return
@@ -146,10 +147,10 @@ final class PlacementLearner {
                 let loss = rejected != nil ? lossWhenRejected : lossWhenMovedAway
                 addedToSource = state.habits.add(-loss * state.habits.score(app: app, workspace: source, now: now), app: app, workspace: source, now: now)
             }
-            addedToTarget = state.habits.add(moveScore, app: app, workspace: target.name, now: now)
+            addedToTarget = state.habits.add(moveScore, app: app, workspace: targetName, now: now)
         }
         lastMoves[id] = ManualMove(
-            app: app, from: source, to: target.name, at: now, homeBefore: reverted?.homeBefore ?? app.flatMap(placement)?.workspace, rejected: rejected,
+            app: app, from: source, to: targetName, at: now, homeBefore: reverted?.homeBefore ?? app.flatMap(placement)?.workspace, rejected: rejected,
             addedToTarget: addedToTarget, addedToSource: addedToSource, votes: votes,
         )
         conclude(app, window.app.name, reverted: reverted)
@@ -158,9 +159,10 @@ final class PlacementLearner {
     /// Call when the user is working with `window`
     func windowUsed(_ window: Window) {
         guard window.parent is TilingContainer, let workspace = window.nodeWorkspace else { return }
+        let logicalName = workspace.logicalName
         let now = now()
-        guard var stay = stays[window.windowId], stay.workspace == workspace.name else {
-            stays[window.windowId] = Stay(workspace: workspace.name, since: now)
+        guard var stay = stays[window.windowId], stay.workspace == logicalName else {
+            stays[window.windowId] = Stay(workspace: logicalName, since: now)
             return
         }
         guard now.timeIntervalSince(stay.since) >= stayToCount else { return }
@@ -171,7 +173,7 @@ final class PlacementLearner {
         let count = workspace.visibleTileCount
         if count > 1 { state.habits.vote(.fine, stayScore, display: displayKey(workspace), windows: count, now: now) }
         let app = window.app.rawAppBundleId.flatMap { configPlacedApps.contains($0) || overflowed.contains(window.windowId) ? nil : $0 }
-        if let app { state.habits.add(stayScore, app: app, workspace: workspace.name, now: now) }
+        if let app { state.habits.add(stayScore, app: app, workspace: logicalName, now: now) }
         conclude(app, window.app.name)
     }
 
@@ -314,10 +316,21 @@ final class PlacementLearner {
             window.bindAsTile(at: spot)
             return
         }
+        // If `home` spans multiple displays, try its other monitor slices before overflowing to another workspace.
+        if monitorTopology.isSpanned(home.logicalName) {
+            let siblings = home.logicalFamily.filter { $0 !== home }
+            for sibling in siblings {
+                let limit = maxWindows == nil ? nil : windowLimit(sibling)
+                if let spot = sibling.roomySpot(for: window, maxWindows: limit) {
+                    window.bindAsTile(at: spot)
+                    return
+                }
+            }
+        }
         moveToWorkspaceWithRoom(window, from: home)
-        guard let opened = window.nodeWorkspace, opened !== home else { return }
+        guard let opened = window.nodeWorkspace, opened.logicalName != home.logicalName else { return }
         let app = AppBadge(window.app)
-        notify("Workspace \(home.name) is full", detail: "\(app.name) opened on \(opened.name)", app: app, workspace: opened.name)
+        notify("Workspace \(home.logicalName) is full", detail: "\(app.name) opened on \(opened.logicalName)", app: app, workspace: opened.logicalName)
     }
 
     /// In order: other workspaces where the user keeps this app, empty workspaces, and the least busy one with room.
@@ -326,14 +339,14 @@ final class PlacementLearner {
         let app = window.app.rawAppBundleId
         let reserved = config.onWindowDetected.targetWorkspaces
         let homes = Set(state.placements.filter { $0.app != app }.map(\.workspace))
-        let existing = Workspace.all.filter { $0 !== full && !reserved.contains($0.name) }
+        let existing = Workspace.userWorkspaces.filter { $0.logicalName != full.logicalName && !reserved.contains($0.name) }
         let known = app.map { state.habits.ranking(app: $0, now: now()) }?.filter { $0.score >= moveScore / 2 }.map(\.workspace) ?? []
 
         let empty = existing.filter(\.isEffectivelyEmpty)
-        let names = Set(Workspace.all.map(\.name)).union(reserved)
+        let names = Set(Workspace.userWorkspaces.map(\.name)).union(reserved)
         func unused(_ numbers: some Sequence<Int>) -> [String] { numbers.map(String.init).filter { !names.contains($0) } }
         let candidates: [String] =
-            known.filter { $0 != full.name && !reserved.contains($0) } +
+            known.filter { $0 != full.logicalName && !reserved.contains($0) } +
             empty.filter { $0.isVisible && !homes.contains($0.name) }.map(\.name) +
             (empty.filter { !homes.contains($0.name) }.map(\.name) + unused(1 ... 9)).sorted { $0.toLogicalSegments() < $1.toLogicalSegments() } +
             existing.filter { !$0.isEffectivelyEmpty }.sorted { $0.visibleTileCount < $1.visibleTileCount }.map(\.name) +

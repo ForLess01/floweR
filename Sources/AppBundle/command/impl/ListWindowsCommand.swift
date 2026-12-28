@@ -20,9 +20,9 @@ struct ListWindowsCommand: Command {
                 : args.filteringFlags.workspaces
                     .flatMap { filter in
                         switch filter {
-                            case .focused: [focus.workspace]
+                            case .focused: focus.workspace.logicalFamily
                             case .visible: Workspace.all.filter(\.isVisible)
-                            case .name(let name): [Workspace.get(byName: name.raw)]
+                            case .name(let name): Workspace.get(byName: name.raw).logicalFamily
                         }
                     }
                     .toSet()

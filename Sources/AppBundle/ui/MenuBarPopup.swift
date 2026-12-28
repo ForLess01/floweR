@@ -117,13 +117,30 @@ private struct WorkspacesPage: View {
 
     var body: some View {
         if let token: RunSessionGuard = .isServerEnabled {
+            if viewModel.monitorCount > 1 && !viewModel.focusedWorkspaceName.isEmpty {
+                multiScreenHeader(token)
+            }
             // A workspace on the screen is listed even without windows, so you always see where you are
             let used = viewModel.workspaces.filter { !$0.apps.isEmpty || $0.isVisible }
             let empty = viewModel.workspaces.filter { $0.apps.isEmpty && !$0.isVisible }
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(used, id: \.name) { workspace in
-                    Button { focus(workspace, token) } label: { WorkspaceRow(workspace: workspace) }
-                        .buttonStyle(HighlightButtonStyle(isOn: workspace.isFocused))
+                    HStack(spacing: 4) {
+                        Button { focus(workspace, token) } label: { WorkspaceRow(workspace: workspace) }
+                            .buttonStyle(HighlightButtonStyle(isOn: workspace.isFocused))
+                        if viewModel.monitorCount > 1 && !workspace.isSpanned {
+                            Button { swapToNextMonitor(workspace, token) } label: {
+                                Image(systemName: "arrow.left.arrow.right")
+                                    .font(.caption2.weight(.medium))
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 22, height: 22)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(HighlightButtonStyle())
+                            .help("Move or swap workspace \(workspace.name) to next display")
+                            .accessibilityLabel("Move or swap workspace \(workspace.name) to next display")
+                        }
+                    }
                 }
             }
             if !empty.isEmpty {
@@ -146,10 +163,54 @@ private struct WorkspacesPage: View {
         }
     }
 
+    private func multiScreenHeader(_ token: RunSessionGuard) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "display.2")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(viewModel.isFocusedWorkspaceSpanned ? Color.accentColor : Color.secondary)
+            Text("Workspace \(viewModel.focusedWorkspaceName) on all screens")
+                .font(.caption.weight(.medium))
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 0)
+            Toggle("Use workspace \(viewModel.focusedWorkspaceName) on all screens", isOn: Binding(
+                get: { viewModel.isFocusedWorkspaceSpanned },
+                set: { enabled in setSpanned(enabled, token) },
+            ))
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .controlSize(.mini)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+
     private func focus(_ workspace: WorkspaceViewModel, _ token: RunSessionGuard) {
         close()
         Task.startUnstructured {
             try await runLightSession(.menuBarButton, token) { _ = Workspace.get(byName: workspace.name).focusWorkspace() }
+        }
+    }
+
+    private func setSpanned(_ enabled: Bool, _ token: RunSessionGuard) {
+        let workspaceName = viewModel.focusedWorkspaceName
+        Task.startUnstructured {
+            try await runLightSession(.menuBarButton, token) {
+                let workspace = Workspace.get(byName: workspaceName)
+                _ = monitorTopology.setSpanned(workspace, enabled: enabled)
+            }
+        }
+    }
+
+    private func swapToNextMonitor(_ workspace: WorkspaceViewModel, _ token: RunSessionGuard) {
+        Task.startUnstructured {
+            try await runLightSession(.menuBarButton, token) {
+                let ws = Workspace.get(byName: workspace.name)
+                if case .success(let targetMonitor) = MonitorTarget.relative(.next).resolve(ws.workspaceMonitorInfo, wrapAround: true) {
+                    _ = moveOrSwapWorkspace(ws, to: targetMonitor)
+                }
+            }
         }
     }
 }
@@ -175,7 +236,15 @@ private struct WorkspaceRow: View {
                 .foregroundStyle(.secondary)
                 .help("\(workspace.floatingCount) floating \(workspace.floatingCount == 1 ? "window" : "windows")")
             }
-            if let monitor = workspace.monitorName {
+            if workspace.isSpanned && workspace.monitorName != nil {
+                HStack(spacing: 3) {
+                    Image(systemName: "display.2")
+                    Text("All")
+                }
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(.tint)
+                .help("Active across all connected displays")
+            } else if let monitor = workspace.monitorName {
                 Text(monitor).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
         }

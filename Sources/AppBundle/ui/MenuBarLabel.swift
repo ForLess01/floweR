@@ -142,17 +142,27 @@ struct MenuBarLabel: View {
 
     @ViewBuilder
     fileprivate func itemView(for item: TrayItem) -> some View {
-        let view = itemSubView(for: item)
+        let base = HStack(spacing: 4) {
+            itemSubView(for: item)
+            if item.type == .workspace && item.isSpanned {
+                Image(systemName: "display.2")
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .symbolRenderingMode(.monochrome)
+                    .foregroundStyle(finalColor)
+                    .frame(height: itemSize * 0.65)
+            }
+        }
         if item.hasFullscreenWindows {
             let strokeStyle = StrokeStyle(lineWidth: 2, lineCap: .square, lineJoin: .miter, miterLimit: 10, dash: [10, 5], dashPhase: 3)
-            view
+            base
                 .padding(4)
                 .overlay {
                     RoundedRectangle(cornerRadius: itemCornerRadius, style: .continuous)
                         .strokeBorder(finalColor, style: strokeStyle)
                 }
         } else {
-            view
+            base
         }
     }
 

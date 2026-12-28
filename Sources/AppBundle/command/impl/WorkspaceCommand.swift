@@ -23,11 +23,18 @@ struct WorkspaceCommand: Command {
                 workspaceName = workspace.name
             case .direct(let name):
                 workspaceName = name.raw
-                if args.autoBackAndForth && focusedWs.name == workspaceName {
+                if args.autoBackAndForth && focusedWs.logicalName == workspaceName {
                     return WorkspaceBackAndForthCommand(args: WorkspaceBackAndForthCmdArgs(rawArgs: [])).run(env, io)
                 }
         }
-        if focusedWs.name == workspaceName {
+        if focusedWs.logicalName == workspaceName {
+            // If this spanned workspace had another monitor temporarily showing a different workspace, re-span all monitors.
+            if monitorTopology.isSpanned(workspaceName) &&
+                Monitor.all.contains(where: { $0.info.visibleWorkspace.logicalName != workspaceName })
+            {
+                monitorTopology.activateSpannedIfNeeded(for: focusedWs)
+                return .succ
+            }
             return switch args.failIfNoop {
                 case true: .fail
                 case false:
@@ -48,14 +55,18 @@ struct WorkspaceCommand: Command {
             .get()
             ?? []
         let currentMonitor = current.workspaceMonitorInfo
+        let logicalCurrent = current.primaryWorkspace
         let workspaces: [Workspace] = stdin != nil
             ? stdinWorkspaces.map { Workspace.get(byName: $0.raw) }
-            : Workspace.all.filter { $0.workspaceMonitorInfo.rect.topLeftCorner == currentMonitor.rect.topLeftCorner }
+            : Workspace.userWorkspaces.filter {
+                $0.workspaceMonitorInfo.persistentId == currentMonitor.persistentId ||
+                    $0.logicalFamily.contains(where: { $0.workspaceMonitorInfo.persistentId == currentMonitor.persistentId })
+            }
                 .toSet()
-                .union([current])
+                .union([logicalCurrent])
                 .sorted()
         if workspaces.isEmpty { throw "The list of workspaces is empty" }
-        let index = workspaces.firstIndex(where: { $0 == target.workspace })
+        let index = workspaces.firstIndex(where: { $0 == target.workspace.primaryWorkspace })
             .map { index in isNext ? index + 1 : index - 1 }
             ?? 0
         return wrapAround

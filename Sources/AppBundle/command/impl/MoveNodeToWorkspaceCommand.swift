@@ -22,7 +22,18 @@ struct MoveNodeToWorkspaceCommand: Command {
                 guard let ws = ws.getOrNil(appendErrorTo: &io.stderr) else { return .fail }
                 targetWorkspace = ws
             case .direct(let name):
-                targetWorkspace = Workspace.get(byName: name.raw)
+                let primary = Workspace.get(byName: name.raw)
+                if window.nodeWorkspace?.logicalName == primary.name {
+                    return switch args.failIfNoop {
+                        case true: .fail
+                        case false:
+                            .succ(io.err("Window '\(window.windowId)' already belongs to workspace '\(primary.name)'. Tip: use --fail-if-noop to exit with non-zero code"))
+                    }
+                }
+                targetWorkspace = monitorTopology.destinationWorkspace(
+                    for: primary,
+                    preferredMonitorId: window.nodeMonitorInfo?.persistentId,
+                )
         }
         return moveWindowToWorkspace(window, targetWorkspace, io, focusFollowsWindow: args.focusFollowsWindow, failIfNoop: args.failIfNoop)
     }

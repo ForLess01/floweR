@@ -55,13 +55,18 @@ func setUpWorkspacesForTests() {
     config.modes = [mainModeId: Mode(bindings: [:])]
     config.persistentWorkspaces = []
     placementLearner = PlacementLearner()
+    testMonitorInfos = nil
+    monitorTopology.reset()
+    gcMonitors()
 
     for workspace in Workspace.all {
         for child in workspace.children {
             child.unbindFromParent()
         }
     }
-    check(Workspace.get(byName: "setUpWorkspacesForTests").focusWorkspace())
+    let setupWs = Workspace.get(byName: "setUpWorkspacesForTests")
+    check(mainMonitorInfo.setVisibleWorkspace(setupWs))
+    check(setupWs.focusWorkspace())
     Workspace.garbageCollectUnusedWorkspaces()
     check(globalFocus.workspace.isEffectivelyEmpty)
     check(globalFocus.workspace === Workspace.all.singleOrNil(), Workspace.all.map(\.description).joined(separator: ", "))
