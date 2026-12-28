@@ -274,6 +274,15 @@ private struct SettingsPage: View {
             }
             toggle("Notice when switching workspaces", "show-workspace-notice", \.showWorkspaceNotice)
             toggle("Indicator for hidden floating windows", "show-floating-windows-indicator", \.showFloatingWindowsIndicator)
+            row("Indicator layout") {
+                Picker("Indicator layout", selection: indicatorOrientation) {
+                    ForEach(FloatingIndicatorOrientation.allCases, id: \.self) { Text($0.title) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+            }
+            .disabled(!viewModel.popupSettings.showFloatingWindowsIndicator)
             row("Notice position") {
                 NoticePositionPicker(selection: viewModel.popupSettings.noticePosition) { save("notice-position", .string($0.rawValue)) }
             }
@@ -288,6 +297,13 @@ private struct SettingsPage: View {
         .padding(.horizontal, 6)
         // Saved changes only take effect when RSpace runs
         .disabled(!viewModel.isEnabled)
+    }
+
+    private var indicatorOrientation: Binding<FloatingIndicatorOrientation> {
+        Binding(
+            get: { viewModel.popupSettings.floatingWindowsIndicatorOrientation },
+            set: { save("floating-windows-indicator-orientation", .string($0.rawValue)) },
+        )
     }
 
     private func row(_ title: String, @ViewBuilder control: () -> some View) -> some View {

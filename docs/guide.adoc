@@ -413,6 +413,24 @@ To turn off the notice about workspace changes, add `show-workspace-notice = fal
 
 To see app icons in the menu bar too, click the menu bar item and choose "Squares with app icons" in Settings.
 
+[#covered-floating-windows]
+=== Covered floating windows
+
+When another window covers a floating window or an alert, a small pill at the bottom of the focused monitor shows its icon and title.
+Click it to bring the window to the front.
+
+Drag the pill to move it out of the way. It stays where you drop it, on every monitor and after a restart.
+To put it back, drop it near its fixed place. It snaps back like a magnet.
+
+To list the windows one below the other, choose "Vertical" in Settings or set the option in your config.
+
+[source,toml]
+----
+floating-windows-indicator-orientation = 'horizontal' # Default. The other value is 'vertical'
+----
+
+To turn off the pill, add `show-floating-windows-indicator = false` to your config.
+
 [#restoring-after-restart]
 === Restoring windows after a restart
 

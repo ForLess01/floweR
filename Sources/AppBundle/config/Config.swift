@@ -48,6 +48,7 @@ struct Config: Withable {
     var floatWindowsWithoutFullscreenButton: Bool = true
     var showWorkspaceNotice: Bool = true
     var showFloatingWindowsIndicator: Bool = true
+    var floatingWindowsIndicatorOrientation: FloatingIndicatorOrientation = .horizontal
     var noticePosition: NoticePosition = .topCenter
     var avoidCrowdedWorkspaces: Bool = true
     /// Apps whose hidden window is summoned to the current workspace when activated from macOS (Dock, Cmd+Tab, Spotlight)

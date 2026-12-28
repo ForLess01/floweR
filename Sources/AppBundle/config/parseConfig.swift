@@ -149,6 +149,7 @@ private let configParser: [String: any ParserProtocol<Config>] = [
     "float-windows-without-fullscreen-button": Parser(\.floatWindowsWithoutFullscreenButton, parseBool),
     "show-workspace-notice": Parser(\.showWorkspaceNotice, parseBool),
     "show-floating-windows-indicator": Parser(\.showFloatingWindowsIndicator, parseBool),
+    "floating-windows-indicator-orientation": Parser(\.floatingWindowsIndicatorOrientation, parseFloatingIndicatorOrientation),
     "notice-position": Parser(\.noticePosition, parseNoticePosition),
     "avoid-crowded-workspaces": Parser(\.avoidCrowdedWorkspaces, parseBool),
     "summon-on-activate-apps": Parser(\.summonOnActivateApps, parseArrayOfStrings),
@@ -426,6 +427,15 @@ private func parseDefaultContainerOrientation(_ raw: OrderedJson, _ backtrace: C
     parseString(raw, backtrace).flatMap {
         DefaultContainerOrientation(rawValue: $0)
             .toResult(.init(backtrace, "Can't parse default container orientation '\($0)'"))
+    }
+}
+
+private func parseFloatingIndicatorOrientation(_ raw: OrderedJson, _ backtrace: ConfigBacktrace) -> ResOrConfigParseDiagnostic<FloatingIndicatorOrientation> {
+    parseString(raw, backtrace).flatMap {
+        FloatingIndicatorOrientation(rawValue: $0).toResult(.init(
+            backtrace,
+            "Can't parse orientation '\($0)'. Possible values: \(FloatingIndicatorOrientation.allCases.map(\.rawValue).joined(separator: ", "))",
+        ))
     }
 }
 

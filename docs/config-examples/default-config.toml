@@ -65,6 +65,11 @@ show-workspace-notice = true
 # and notify when a background floating window opens behind the current one
 show-floating-windows-indicator = true
 
+# How that pill lists the covered windows
+# Possible values: horizontal, vertical
+# Drag the pill to move it out of the way. It snaps back when you drop it near its fixed place.
+floating-windows-indicator-orientation = 'horizontal'
+
 # Where notices appear on the focused monitor
 # Possible values: top-left,    top-center,    top-right,
 #                  center-left, center,        center-right,

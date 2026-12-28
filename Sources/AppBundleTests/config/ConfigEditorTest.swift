@@ -50,7 +50,7 @@ struct ConfigEditorTest {
         let changes: [(String, ConfigOptionValue)] = [
             ("start-at-login", .bool(true)), ("avoid-crowded-workspaces", .bool(false)),
             ("show-workspace-notice", .bool(false)), ("show-floating-windows-indicator", .bool(false)),
-            ("notice-position", .string("bottom-left")),
+            ("floating-windows-indicator-orientation", .string("vertical")), ("notice-position", .string("bottom-left")),
         ]
         let result = try changes.reduce(toml) { try setConfigOption($1.0, to: $1.1, in: $0).get() }
         let parsed = parseConfig(result)
@@ -62,6 +62,7 @@ struct ConfigEditorTest {
                 avoidCrowdedWorkspaces: false,
                 showWorkspaceNotice: false,
                 showFloatingWindowsIndicator: false,
+                floatingWindowsIndicatorOrientation: .vertical,
                 noticePosition: .bottomLeft,
             ),
         )
