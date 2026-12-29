@@ -58,6 +58,8 @@ struct ReloadConfigResult {
         config = parseResult.config
         configUrl = result.configUrl
         TrayMenuModel.shared.popupSettings = PopupSettings(config)
+        TrayMenuModel.shared.appSettings = AppSettingsSnapshot(config)
+        TrayMenuModel.shared.configPath = configUrl.path
         let mode = activeMode.map { config.modes[$0] == nil ? mainModeId : $0 }
         await activateMode_nonCancellable(mode)
         syncStartAtLogin()

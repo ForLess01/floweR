@@ -80,6 +80,38 @@ struct ConfigEditorTest {
         assertEquals(try String(contentsOf: target, encoding: .utf8), "start-at-login = true\n")
         assertEquals(try FileManager.default.destinationOfSymbolicLink(atPath: link.path), target.path)
     }
+
+    @Test func editsIntegerAndDottedTopLevelOptions() throws {
+        let toml = try String(contentsOf: defaultConfigUrl, encoding: .utf8)
+        let changes: [(String, ConfigOptionValue)] = [
+            ("accordion-padding", .int(45)),
+            ("gaps.inner.horizontal", .int(10)),
+            ("gaps.outer.top", .int(12)),
+            ("key-mapping.preset", .string("colemak")),
+            ("focus-follows-mouse.enabled", .bool(true)),
+        ]
+        let result = try changes.reduce(toml) { try setConfigOption($1.0, to: $1.1, in: $0).get() }
+        let parsed = parseConfig(result)
+        assertEquals(parsed.errors.count, 0)
+        assertEquals(parsed.config.accordionPadding, 45)
+        assertEquals(parsed.config.gaps.inner.horizontal, .constant(10))
+        assertEquals(parsed.config.gaps.outer.top, .constant(12))
+        assertEquals(parsed.config.keyMapping.preset, .colemak)
+        assertEquals(parsed.config.focusFollowsMouse.enabled, true)
+    }
+
+    @Test func editsAndInsertsInsideMatchingTomlTable() throws {
+        let toml = "config-version = 2\n\n[gaps]\n    inner.vertical = 5 # keep\n\n[mode.main.binding]\n"
+        let updated = try setConfigOption("gaps.inner.vertical", to: .int(12), in: toml).get()
+        assertEquals(updated, "config-version = 2\n\n[gaps]\n    inner.vertical = 12 # keep\n\n[mode.main.binding]\n")
+
+        let inserted = try setConfigOption("gaps.outer.top", to: .int(8), in: updated).get()
+        assertEquals(inserted, "config-version = 2\n\n[gaps]\n    inner.vertical = 12 # keep\n    outer.top = 8\n\n[mode.main.binding]\n")
+        let parsed = parseConfig(inserted)
+        assertEquals(parsed.errors.count, 0)
+        assertEquals(parsed.config.gaps.inner.vertical, .constant(12))
+        assertEquals(parsed.config.gaps.outer.top, .constant(8))
+    }
 }
 
 extension Result {

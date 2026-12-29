@@ -48,6 +48,7 @@ func waitForAccessibilityPermission_nonCancellable(client: AccessibilityPermissi
         return
     }
     TrayMenuModel.shared.axPermissionStatus = .waiting
+    AccessibilityGuideController.shared.show()
     // Clear any stale TCC signature entry before prompting so macOS registers the current binary cleanly.
     await client.resetStaleEntry()
     if client.isTrusted(true) {
@@ -77,6 +78,15 @@ func requestAccessibilityPermissionAndOpenSettings(
         return .openedSettings
     }
     return .failedToOpenSettings
+}
+
+@MainActor
+@discardableResult
+func resetAccessibilityAndOpenSettings(
+    client: AccessibilityPermissionClient = .live,
+) async -> AccessibilityPermissionActionResult {
+    await client.resetStaleEntry()
+    return requestAccessibilityPermissionAndOpenSettings(client: client)
 }
 
 private func resetAccessibilityEntry() async {

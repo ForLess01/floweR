@@ -160,4 +160,35 @@ struct AccessibilityPermissionTest {
         assertEquals(TrayMenuModel.shared.axPermissionStatus, .granted)
         assertEquals(opened, false)
     }
+
+    @Test func resetAndOpenSettingsResetsBeforePromptingAndOpensURL() async {
+        let previous = TrayMenuModel.shared.axPermissionStatus
+        defer { TrayMenuModel.shared.axPermissionStatus = previous }
+        TrayMenuModel.shared.axPermissionStatus = .waiting
+
+        var events: [String] = []
+        let client = AccessibilityPermissionClient(
+            isTrusted: { prompt in
+                events.append("isTrusted:\(prompt)")
+                return false
+            },
+            resetStaleEntry: { events.append("reset") },
+            openURL: { url in
+                events.append("open:\(url.absoluteString)")
+                return true
+            },
+            sleep: {},
+        )
+
+        let result = await resetAccessibilityAndOpenSettings(client: client)
+
+        assertEquals(result, .openedSettings)
+        assertEquals(TrayMenuModel.shared.axPermissionStatus, .settingsOpened)
+        assertEquals(events, [
+            "reset",
+            "isTrusted:false",
+            "isTrusted:true",
+            "open:\(accessibilitySettingsURLs[0].absoluteString)",
+        ])
+    }
 }

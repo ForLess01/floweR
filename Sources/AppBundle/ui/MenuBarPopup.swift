@@ -12,6 +12,7 @@ struct MenuBarPopup: View {
 
     @EnvironmentObject var viewModel: TrayMenuModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openWindow) private var openWindow
     @State var page: Page = .workspaces
     @State private var permissionError: String?
 
@@ -28,7 +29,7 @@ struct MenuBarPopup: View {
                 if viewModel.lastReloadConfigContainedWarnings && viewModel.isEnabled { warnings }
                 switch page {
                     case .workspaces: WorkspacesPage(close: close)
-                    case .settings: SettingsPage()
+                    case .settings: SettingsPage(openFullSettings: openSettingsWindow)
                 }
             }
             Divider()
@@ -39,12 +40,24 @@ struct MenuBarPopup: View {
     }
 
     private func close() {
-        let popup = NSApp.keyWindow.flatMap { $0.identifier?.rawValue == messageWindowId ? nil : $0 }
+        let popup = NSApp.keyWindow.flatMap { window in
+            let id = window.identifier?.rawValue
+            return (id == messageWindowId || id == settingsWindowId) ? nil : window
+        }
         dismiss()
         // SwiftUI doesn't document that this closes a menu bar popup, so make sure
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(50))
             if let popup, popup.isVisible, popup.isKeyWindow { popup.close() }
+        }
+    }
+
+    private func openSettingsWindow() {
+        close()
+        openWindow(id: settingsWindowId)
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(30))
+            activateSettingsWindow()
         }
     }
 
@@ -81,6 +94,7 @@ struct MenuBarPopup: View {
                         permissionError = nil
                     case .openedSettings:
                         permissionError = nil
+                        AccessibilityGuideController.shared.show()
                         close()
                     case .failedToOpenSettings:
                         permissionError = "Couldn't open System Settings. Open Privacy & Security → Accessibility manually."
@@ -95,6 +109,21 @@ struct MenuBarPopup: View {
             }
             .buttonStyle(PrimaryActionButtonStyle())
             .keyboardShortcut(.defaultAction)
+
+            Button {
+                AccessibilityGuideController.shared.show()
+                close()
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "macwindow.on.rectangle")
+                        .font(.caption)
+                    Text("Show Floating Setup Guide")
+                        .font(.caption.weight(.medium))
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(HighlightButtonStyle())
+            .foregroundStyle(.secondary)
 
             if let permissionError {
                 Label(permissionError, systemImage: "exclamationmark.triangle.fill")
@@ -143,7 +172,10 @@ struct MenuBarPopup: View {
                 }
                 FooterButton("Reload config", "arrow.clockwise", "R") { reloadConfigFromPopup(warningsAsErrors: false) }
                     .disabled(!viewModel.isEnabled)
-                FooterButton("Edit config file", "doc.text", ",") {
+                FooterButton("Open Settings", "gearshape", ",") {
+                    openSettingsWindow()
+                }
+                FooterButton("Edit config file", "doc.text", ",", modifiers: [.command, .shift]) {
                     close()
                     openConfig()
                 }
@@ -159,7 +191,7 @@ struct MenuBarPopup: View {
 }
 
 @MainActor
-private func reloadConfigFromPopup(warningsAsErrors: Bool) {
+func reloadConfigFromPopup(warningsAsErrors: Bool) {
     guard let token: RunSessionGuard = .isServerEnabled else { return }
     Task.startUnstructured {
         try await runLightSession(.menuBarButton, token) {
@@ -320,6 +352,7 @@ private struct WorkspaceRow: View {
 
 @MainActor
 private struct SettingsPage: View {
+    let openFullSettings: () -> Void
     @EnvironmentObject var viewModel: TrayMenuModel
     @State private var error: String?
 
@@ -348,6 +381,18 @@ private struct SettingsPage: View {
             }
             toggle("Open windows elsewhere when a workspace is full", "avoid-crowded-workspaces", \.avoidCrowdedWorkspaces)
             toggle("Open at login", "start-at-login", \.startAtLogin)
+            Button(action: openFullSettings) {
+                HStack(spacing: 6) {
+                    Image(systemName: "slider.horizontal.3")
+                    Text("Open Full Settings…")
+                    Spacer(minLength: 0)
+                    Image(systemName: "arrow.up.forward")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .font(.caption.weight(.medium))
+            }
+            .buttonStyle(HighlightButtonStyle())
             if let error {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
@@ -394,7 +439,7 @@ private struct SettingsPage: View {
 }
 
 /// A small screen with a spot for each position
-private struct NoticePositionPicker: View {
+struct NoticePositionPicker: View {
     let selection: NoticePosition
     let onSelect: (NoticePosition) -> Void
 
@@ -556,20 +601,33 @@ private struct FooterButton: View {
     let title: String
     let image: String
     let key: KeyEquivalent
+    let modifiers: EventModifiers
     let action: () -> Void
 
-    init(_ title: String, _ image: String, _ key: KeyEquivalent, action: @escaping () -> Void) {
+    init(
+        _ title: String,
+        _ image: String,
+        _ key: KeyEquivalent,
+        modifiers: EventModifiers = .command,
+        action: @escaping () -> Void,
+    ) {
         self.title = title
         self.image = image
         self.key = key
+        self.modifiers = modifiers
         self.action = action
+    }
+
+    private var shortcutDescription: String {
+        let prefix = modifiers.contains(.shift) ? "⇧⌘" : "⌘"
+        return "\(prefix)\(String(key.character))"
     }
 
     var body: some View {
         Button(action: action) { Image(systemName: image).frame(width: 18, height: 18) }
             .buttonStyle(HighlightButtonStyle())
-            .keyboardShortcut(key, modifiers: .command)
-            .help("\(title) (⌘\(String(key.character)))")
+            .keyboardShortcut(key, modifiers: modifiers)
+            .help("\(title) (\(shortcutDescription))")
             .accessibilityLabel(title)
     }
 }

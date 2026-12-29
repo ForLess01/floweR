@@ -16,6 +16,8 @@ public final class TrayMenuModel: ObservableObject {
     @Published var isFocusedWorkspaceSpanned: Bool = false
     @Published var menuBarSettings: MenuBarSettings = MenuBarSettings()
     @Published var popupSettings: PopupSettings = PopupSettings(Config())
+    @Published var appSettings: AppSettingsSnapshot = AppSettingsSnapshot(Config())
+    @Published var configPath: String = ""
     @Published var lastReloadConfigContainedWarnings: Bool = false
     @Published var axPermissionStatus: AxPermissionStatus = .waiting
 }

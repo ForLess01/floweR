@@ -4,12 +4,14 @@ import TOMLDecoder
 
 enum ConfigOptionValue: Equatable {
     case bool(Bool)
+    case int(Int)
     case string(String)
     case stringArray([String])
 
     fileprivate var toml: String {
         switch self {
             case .bool(let value): String(value)
+            case .int(let value): String(value)
             case .string(let value): "'\(value)'"
             case .stringArray(let values): "[" + values.map(tomlQuoted).joined(separator: ", ") + "]"
         }
@@ -18,6 +20,7 @@ enum ConfigOptionValue: Equatable {
     fileprivate var raw: NSObject {
         switch self {
             case .bool(let value): value as NSNumber
+            case .int(let value): value as NSNumber
             case .string(let value): value as NSString
             case .stringArray(let values): values as NSArray
         }
@@ -33,7 +36,7 @@ private func tomlQuoted(_ value: String) -> String {
     return "\"\(escaped)\""
 }
 
-/// Changes one top-level option in the text of a config, and leaves comments, order and everything else as they are.
+/// Changes one option (top-level or dotted/table key) in the text of a config, leaving comments, order, and everything else intact.
 /// The result is parsed and compared with the original, so an unusual config is refused instead of damaged.
 func setConfigOption(_ key: String, to value: ConfigOptionValue, in toml: String) -> ResOrStr<String> {
     let newline = toml.contains("\r\n") ? "\r\n" : "\n"
@@ -46,6 +49,10 @@ func setConfigOption(_ key: String, to value: ConfigOptionValue, in toml: String
             return .failure("Can't change '\(key)' on line \(index + 1). Please edit the config by hand")
         }
         lines[index] = line
+    } else if let tableUpdate = updateMatchingTableOption(key: key, value: value.toml, in: &lines) {
+        if case .failure(let message) = tableUpdate {
+            return .failure(message)
+        }
     } else {
         // The beginning of the file is always outside of tables
         let index = topLevel.firstIndex { isOption("config-version", $0) }.map { $0 + 1 } ?? 0
@@ -54,11 +61,62 @@ func setConfigOption(_ key: String, to value: ConfigOptionValue, in toml: String
     let result = lines.joined(separator: newline)
 
     guard var before = parseToml(toml) else { return .failure("The config has errors. Please fix them first") }
-    before[key] = value.raw
+    setNestedValue(in: &before, path: key.split(separator: ".").map(String.init), value: value.raw)
     guard let after = parseToml(result), after as NSDictionary == before as NSDictionary else {
         return .failure("Can't change '\(key)' safely. Please edit the config by hand")
     }
     return .success(result)
+}
+
+private func updateMatchingTableOption(key: String, value: String, in lines: inout [String]) -> ResOrStr<()>? {
+    let parts = key.split(separator: ".").map(String.init)
+    guard parts.count >= 2 else { return nil }
+    // Prefer the most specific matching [table] header (e.g. [gaps.inner] before [gaps])
+    for split in stride(from: parts.count - 1, through: 1, by: -1) {
+        let tableName = parts[..<split].joined(separator: ".")
+        let subkey = parts[split...].joined(separator: ".")
+        guard let headerIndex = lines.firstIndex(where: { tableHeaderName($0) == tableName }) else { continue }
+        let bodyStart = headerIndex + 1
+        let bodyEnd = lines[bodyStart...].firstIndex { $0.drop(while: \.isWhitespace).hasPrefix("[") } ?? lines.endIndex
+        let body = lines[bodyStart ..< bodyEnd]
+
+        if let index = body.firstIndex(where: { isOption(subkey, $0) }) {
+            guard let line = replacingScalar(in: lines[index], with: value) else {
+                return .failure("Can't change '\(key)' on line \(index + 1). Please edit the config by hand")
+            }
+            lines[index] = line
+            return .success(())
+        }
+
+        let indent = body.first {
+            let trimmed = $0.drop(while: \.isWhitespace)
+            return !trimmed.isEmpty && !trimmed.hasPrefix("#")
+        }.map { String($0.prefix(while: \.isWhitespace)) } ?? ""
+        let insertIndex = body.lastIndex { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.map { $0 + 1 } ?? bodyStart
+        lines.insert("\(indent)\(subkey) = \(value)", at: insertIndex)
+        return .success(())
+    }
+    return nil
+}
+
+private func tableHeaderName(_ line: String) -> String? {
+    let trimmed = line.trimmingCharacters(in: .whitespaces)
+    guard trimmed.hasPrefix("["), !trimmed.hasPrefix("[[") else { return nil }
+    let withoutComment = trimmed.split(separator: "#", maxSplits: 1).first.map(String.init) ?? trimmed
+    let clean = withoutComment.trimmingCharacters(in: .whitespaces)
+    guard clean.hasPrefix("["), clean.hasSuffix("]") else { return nil }
+    return String(clean.dropFirst().dropLast()).trimmingCharacters(in: .whitespaces)
+}
+
+private func setNestedValue(in dict: inout [String: Any], path: [String], value: Any) {
+    guard let first = path.first else { return }
+    if path.count == 1 {
+        dict[first] = value
+        return
+    }
+    var nested = dict[first] as? [String: Any] ?? [:]
+    setNestedValue(in: &nested, path: Array(path.dropFirst()), value: value)
+    dict[first] = nested
 }
 
 func saveConfigOption(_ key: String, to value: ConfigOptionValue, file: URL) -> ResOrStr<()> {
@@ -118,7 +176,7 @@ private func replacingScalar(in line: String, with value: String) -> String? {
         guard let closingBracket else { return nil }
         end = line.index(after: closingBracket)
     } else {
-        end = line[start...].firstIndex { !$0.isLetter } ?? line.endIndex
+        end = line[start...].firstIndex { !($0.isLetter || $0.isNumber || $0 == "-" || $0 == "+") } ?? line.endIndex
     }
     return line.replacingCharacters(in: start ..< end, with: value)
 }
