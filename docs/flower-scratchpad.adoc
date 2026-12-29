@@ -1,0 +1,32 @@
+= flower-scratchpad(1)
+include::util/man-attributes.adoc[]
+:manname: flower-scratchpad
+// tag::purpose[]
+:manpurpose: Temporarily float an app over the current workspace and return it when dismissed
+// end::purpose[]
+
+== Synopsis
+[verse]
+// tag::synopsis[]
+flower scratchpad [--] <app>
+// end::synopsis[]
+
+== Description
+
+// tag::body[]
+Bring a window of `<app>` to the current workspace as a floating window. `<app>` is an app bundle id or an app name, for example `flower scratchpad WhatsApp`.
+
+The window goes back to its previous state (its workspace and layout, or minimized) when you do one of the following:
+
+* Run the same command again. Focus returns to your previous window
+* Focus a window of another app
+* Switch to another workspace
+
+If you tile the window or move it to another workspace, it stays there and doesn't go back.
+
+If the app already has a window on the current workspace, the command only focuses it. If the app isn't running, the command launches it and floats its first window. That window is minimized when dismissed.
+
+Only one scratchpad window is shown at a time.
+// end::body[]
+
+include::util/man-footer.adoc[]

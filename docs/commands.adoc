@@ -273,6 +273,13 @@ include::flower-scene.adoc[tags=synopsis]
 include::flower-scene.adoc[tags=purpose]
 include::flower-scene.adoc[tags=body]
 
+== scratchpad
+----
+include::flower-scratchpad.adoc[tags=synopsis]
+----
+include::flower-scratchpad.adoc[tags=purpose]
+include::flower-scratchpad.adoc[tags=body]
+
 == split
 ----
 include::flower-split.adoc[tags=synopsis]
