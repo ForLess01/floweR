@@ -5,7 +5,7 @@ struct Notice: Equatable {
     enum Content: Equatable {
         /// The user switched to a workspace
         case workspace(name: String, apps: [AppBadge])
-        /// RSpace did or learned something. `app` and `workspace` are what it is about.
+        /// floweR did or learned something. `app` and `workspace` are what it is about.
         case message(title: String, detail: String?, app: AppBadge?, workspace: String?)
     }
 

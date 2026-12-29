@@ -3,7 +3,7 @@ import Common
 
 @MainActor private var workspaceNameToWorkspace: [String: Workspace] = [:]
 
-private let spanSlicePrefix = "_rspace_span\u{1F}"
+private let spanSlicePrefix = "_flower_span\u{1F}"
 private let spanSliceSeparator: Character = "\u{1F}"
 
 func makeSpanSliceName(owner: String, monitorId: String) -> String {

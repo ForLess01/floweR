@@ -4,20 +4,20 @@ source ./script/setup.sh
 source ./versions.sh
 
 expected_layout=$(cat <<EOF
-.release/AeroSpace.app
-.release/AeroSpace.app/Contents
-.release/AeroSpace.app/Contents/_CodeSignature
-.release/AeroSpace.app/Contents/_CodeSignature/CodeResources
-.release/AeroSpace.app/Contents/MacOS
-.release/AeroSpace.app/Contents/MacOS/AeroSpace
-.release/AeroSpace.app/Contents/Resources
-.release/AeroSpace.app/Contents/Resources/default-config.toml
-.release/AeroSpace.app/Contents/Resources/AppIcon.icns
-.release/AeroSpace.app/Contents/Resources/Assets.car
-.release/AeroSpace.app/Contents/Frameworks
-.release/AeroSpace.app/Contents/Frameworks/libswiftCompatibilitySpan.dylib
-.release/AeroSpace.app/Contents/Info.plist
-.release/AeroSpace.app/Contents/PkgInfo
+.release/floweR.app
+.release/floweR.app/Contents
+.release/floweR.app/Contents/_CodeSignature
+.release/floweR.app/Contents/_CodeSignature/CodeResources
+.release/floweR.app/Contents/MacOS
+.release/floweR.app/Contents/MacOS/floweR
+.release/floweR.app/Contents/Resources
+.release/floweR.app/Contents/Resources/default-config.toml
+.release/floweR.app/Contents/Resources/AppIcon.icns
+.release/floweR.app/Contents/Resources/Assets.car
+.release/floweR.app/Contents/Frameworks
+.release/floweR.app/Contents/Frameworks/libswiftCompatibilitySpan.dylib
+.release/floweR.app/Contents/Info.plist
+.release/floweR.app/Contents/PkgInfo
 EOF
 )
 
@@ -30,7 +30,7 @@ check-equals() {
     fi
 }
 
-check-equals ".release/AeroSpace.app layout" "$expected_layout" "$(find .release/AeroSpace.app)"
+check-equals ".release/floweR.app layout" "$expected_layout" "$(find .release/floweR.app)"
 
 check-universal-binary() {
     if ! file "$1" | grep --fixed-string -q "Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64"; then
@@ -78,21 +78,21 @@ check-deployment-target() {
     done
 }
 
-check-no-rpath-dylibs .release/aerospace
+check-no-rpath-dylibs .release/flower
 
 expected_app_rpaths=$(cat <<EOF
 /usr/lib/swift
 @executable_path/../Frameworks
 EOF
 )
-check-rpaths .release/AeroSpace.app/Contents/MacOS/AeroSpace "$expected_app_rpaths"
+check-rpaths .release/floweR.app/Contents/MacOS/floweR "$expected_app_rpaths"
 
 expected_cli_rpaths=$(cat <<EOF
 /usr/lib/swift
 @loader_path
 EOF
 )
-check-rpaths .release/aerospace "$expected_cli_rpaths"
+check-rpaths .release/flower "$expected_cli_rpaths"
 
 expected_app_dylibs=$(cat <<EOF
 	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation
@@ -111,7 +111,7 @@ expected_app_dylibs=$(cat <<EOF
 	@rpath/libswiftCompatibilitySpan.dylib
 EOF
 )
-check-dylibs .release/AeroSpace.app/Contents/MacOS/AeroSpace "$expected_app_dylibs"
+check-dylibs .release/floweR.app/Contents/MacOS/floweR "$expected_app_dylibs"
 
 expected_cli_dylibs=$(cat <<EOF
 	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation
@@ -121,16 +121,16 @@ expected_cli_dylibs=$(cat <<EOF
 	/usr/lib/libc++.1.dylib
 EOF
 )
-check-dylibs .release/aerospace "$expected_cli_dylibs"
+check-dylibs .release/flower "$expected_cli_dylibs"
 
-check-universal-binary .release/AeroSpace.app/Contents/MacOS/AeroSpace
-check-universal-binary .release/aerospace
+check-universal-binary .release/floweR.app/Contents/MacOS/floweR
+check-universal-binary .release/flower
 
-check-deployment-target .release/AeroSpace.app/Contents/MacOS/AeroSpace
-check-deployment-target .release/aerospace
+check-deployment-target .release/floweR.app/Contents/MacOS/floweR
+check-deployment-target .release/flower
 
-codesign -v .release/AeroSpace.app
-codesign -v .release/aerospace
+codesign -v .release/floweR.app
+codesign -v .release/flower
 
-check-contains-hash .release/AeroSpace.app/Contents/MacOS/AeroSpace
-check-contains-hash .release/aerospace
+check-contains-hash .release/floweR.app/Contents/MacOS/floweR
+check-contains-hash .release/flower

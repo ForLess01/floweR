@@ -22,7 +22,7 @@ struct CrowdedWorkspacesTest {
         await open(1 ... 4)
         let fifth = await open(5 ... 5)[0]
         assertEquals(fifth.nodeWorkspace?.name, "2")
-        assertEquals(placementLearner.lastNotice, "Workspace 1 is full · bobko.AeroSpace.test-app opened on 2")
+        assertEquals(placementLearner.lastNotice, "Workspace 1 is full · dev.rendo.flower.test-app opened on 2")
         assertEquals(Workspace.get(byName: "1").visibleTileCount, 4)
     }
 

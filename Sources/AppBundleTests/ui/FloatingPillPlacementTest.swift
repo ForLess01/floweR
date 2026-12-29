@@ -116,7 +116,7 @@ struct FloatingPillPlacementTest {
     }
 
     @Test func draggedSpotIsRemembered() throws {
-        let suite = "rspace-pill-\(UUID().uuidString)"
+        let suite = "flower-pill-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = PillSettings(defaults: defaults)

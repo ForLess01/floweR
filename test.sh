@@ -6,10 +6,10 @@ export SWIFTPM_WARNINGS_AS_ERRORS=1
 ./build-debug.sh
 ./swift-test.sh
 
-./.debug/aerospace -h > /dev/null
-./.debug/aerospace --help > /dev/null
-./.debug/aerospace -v | grep -q "0.0.0-SNAPSHOT SNAPSHOT"
-./.debug/aerospace --version | grep -q "0.0.0-SNAPSHOT SNAPSHOT"
+./.debug/flower -h > /dev/null
+./.debug/flower --help > /dev/null
+./.debug/flower -v | grep -q "0.0.0-SNAPSHOT SNAPSHOT"
+./.debug/flower --version | grep -q "0.0.0-SNAPSHOT SNAPSHOT"
 
 ./lint.sh
 ./generate.sh

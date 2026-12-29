@@ -3,7 +3,7 @@ import Common
 import Foundation
 import Testing
 
-private let testApp = "bobko.AeroSpace.test-app"
+private let testApp = "dev.rendo.flower.test-app"
 
 @MainActor
 @Suite(.serializedGlobally)
@@ -253,7 +253,7 @@ struct PlacementLearnerTest {
             await move(window, to: target)
         }
         assertEquals(placementLearner.learnedPlacements.map(\.workspace), learned)
-        if learned.isEmpty { assertEquals(placementLearner.lastNotice, "RSpace forgot where \(testApp) opens") }
+        if learned.isEmpty { assertEquals(placementLearner.lastNotice, "floweR forgot where \(testApp) opens") }
     }
 
     @Test func movingAutoPlacedWindowAwayAfterAMinuteIsNotAStrike() async {
@@ -272,7 +272,7 @@ struct PlacementLearnerTest {
         await learn("8")
         assertEquals(placementLearner.forgetLast()?.workspace, "8")
         assertEquals(placementLearner.learnedPlacements, [])
-        assertEquals(placementLearner.lastNotice?.starts(with: "RSpace forgot where \(testApp) opens"), true)
+        assertEquals(placementLearner.lastNotice?.starts(with: "floweR forgot where \(testApp) opens"), true)
 
         // The moves that taught it don't count anymore
         await move(TestWindow.new(id: 30, parent: Workspace.get(byName: "1").rootTilingContainer), to: "8")
@@ -307,7 +307,7 @@ struct PlacementLearnerTest {
         await learn("8")
         assertEquals(await runPlacement("list").stdout, ["\(testApp) | \(testApp) | 8"])
         assertEquals(await runPlacement("export").stdout, [placementLearner.exportToml()])
-        assertEquals(await runPlacement("forget unknown.app").stderr, ["RSpace hasn't learned where 'unknown.app' opens"])
+        assertEquals(await runPlacement("forget unknown.app").stderr, ["floweR hasn't learned where 'unknown.app' opens"])
         assertEquals(await runPlacement("forget \(testApp)").exitCode.rawValue, 0)
         assertEquals(placementLearner.learnedPlacements, [])
 

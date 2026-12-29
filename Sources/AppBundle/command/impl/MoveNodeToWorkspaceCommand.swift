@@ -53,7 +53,7 @@ func moveWindowToWorkspace(_ window: Window, _ targetWorkspace: Workspace, _ io:
         : targetWorkspace.rootTilingContainer
     let sourceWorkspace = window.nodeWorkspace
     window.bind(to: targetContainer, adaptiveWeight: WEIGHT_AUTO, index: index)
-    // The user decides where the window goes, even to a full workspace. RSpace only picks the most comfortable spot there.
+    // The user decides where the window goes, even to a full workspace. floweR only picks the most comfortable spot there.
     if config.avoidCrowdedWorkspaces && index == INDEX_BIND_LAST && window.parent is TilingContainer,
        let spot = targetWorkspace.leastCrowdedSpot(for: window)
     {

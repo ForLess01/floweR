@@ -12,7 +12,7 @@ final class WindowWorkflow {
     private let maxUndoEntries = 20
     private var testScenes: [String: WorkScene] = [:]
     private var isChangingScene = false
-    private let scenesKey = "rspace.work-scenes.v1"
+    private let scenesKey = "flower.work-scenes.v1"
     private weak var drawer: Window?
     private weak var drawerReturnWindow: Window?
     private var drawerReturnWorkspace: String?

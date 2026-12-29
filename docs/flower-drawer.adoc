@@ -1,0 +1,23 @@
+= flower-drawer(1)
+include::util/man-attributes.adoc[]
+:manname: flower-drawer
+// tag::purpose[]
+:manpurpose: Show or hide a floating utility window from any workspace
+// end::purpose[]
+
+== Synopsis
+[verse]
+// tag::synopsis[]
+flower drawer set [--window-id <window-id>]
+flower drawer (toggle|clear)
+// end::synopsis[]
+
+== Description
+
+// tag::body[]
+Focus a floating window and run `flower drawer set`. Run `flower drawer toggle` from any workspace to bring it there. Toggle again while it is focused to minimize it and return focus to your previous window.
+
+`drawer clear` removes the assignment and brings back the window if it was minimized. The assignment lasts until the window closes or floweR restarts. A minimized window can also be recovered from the macOS Dock.
+// end::body[]
+
+include::util/man-footer.adoc[]

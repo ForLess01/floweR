@@ -56,7 +56,7 @@ struct DebugWindowsCommand: Command {
                     """
                     Debug windows session has started
                     1. Focus the problematic window
-                    2. Run 'aerospace debug-windows' once again to finish the session and get the results
+                    2. Run 'flower debug-windows' once again to finish the session and get the results
                     """,
                 )
                 // Make sure that the Terminal window that started the recording is recorded first
@@ -124,7 +124,7 @@ private func dumpWindowDebugInfo(_ window: Window, _ nativeWindowId: UInt32, _ c
     }
     result["Aero.on-window-detected"] = .array(matchingCallbacks)
 
-    return JSONEncoder.aeroSpaceDefault.encodeToString(result).prettyDescription
+    return JSONEncoder.flowerDefault.encodeToString(result).prettyDescription
         .prefixLines(with: "\(window.app.rawAppBundleId ?? "nil-bundle-id").\(window.windowId) ||| ")
 }
 

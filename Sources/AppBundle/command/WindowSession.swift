@@ -3,7 +3,7 @@ import Foundation
 
 @MainActor var windowSession = WindowSession()
 
-/// Remembers the window arrangement across RSpace restarts.
+/// Remembers the window arrangement across floweR restarts.
 ///
 /// The session is saved shortly after every layout change and restored once at startup,
 /// before the startup layout runs. Windows are matched by their macOS window id while the
@@ -11,7 +11,7 @@ import Foundation
 /// After a reboot macOS reuses window ids, so only app and title are trusted.
 @MainActor
 final class WindowSession {
-    private let storageKey = "rspace.session.v1"
+    private let storageKey = "flower.session.v1"
     private let saveDelay: Duration = .seconds(1)
 
     private var isRestoreDone = false
@@ -130,7 +130,7 @@ private struct SavedSession: Codable {
     window.app.rawAppBundleId ?? window.app.execPath
 }
 
-/// Lays out the focused workspace when RSpace starts without a saved session.
+/// Lays out the focused workspace when floweR starts without a saved session.
 /// Up to three windows share one row when they fit. More windows go into a grid, so they don't overlap
 /// like they would in an accordion and don't shrink into narrow columns. Windows that still don't fit
 /// go to other workspaces.

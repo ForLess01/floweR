@@ -37,7 +37,7 @@ import Foundation
             layoutWorkspaces: false,
         )
         try await runLightSession(.startup, .forceRun) {
-            // Put windows back where they were before RSpace restarted. Lay out from scratch only when nothing was restored.
+            // Put windows back where they were before floweR restarted. Lay out from scratch only when nothing was restored.
             if !(await windowSession.restore()) {
                 arrangeStartupLayout(globalFocus.workspace)
             }
@@ -67,13 +67,13 @@ struct ServerArgs: Sendable {
 }
 
 private let serverHelp = """
-    USAGE: \(CommandLine.arguments.first ?? "AeroSpace.app/Contents/MacOS/AeroSpace") [<options>]
+    USAGE: \(CommandLine.arguments.first ?? "floweR.app/Contents/MacOS/floweR") [<options>]
 
     OPTIONS:
       -h, --help              Print help
-      -v, --version           Print AeroSpace.app version
-      --config-path <path>    Config path. It will take priority over ~/.aerospace.toml
-                              and ${XDG_CONFIG_HOME}/aerospace/aerospace.toml
+      -v, --version           Print floweR.app version
+      --config-path <path>    Config path. It will take priority over ~/.flower.toml
+                              and ${XDG_CONFIG_HOME}/flower/flower.toml
       --read-only             Disable window management.
                               Useful if you want to use only debug-windows or other query commands.
     """
@@ -91,7 +91,7 @@ private func initServerArgs() {
         index += 1
         switch current {
             case "--version", "-v":
-                exit(EXIT_CODE_ZERO, out: "\(aeroSpaceAppVersion) \(gitHash)")
+                exit(EXIT_CODE_ZERO, out: "\(flowerAppVersion) \(gitHash)")
             case "--config-path":
                 switch args.getOrNil(atIndex: index) {
                     case let arg?: unsafe _serverArgs.configLocation = arg

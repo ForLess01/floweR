@@ -23,7 +23,7 @@ jobs:
           gh pr edit "$PR" --add-label not-actionable
         }
 
-        test "$author" = nikitabobko || test "$author" = mobile-ar || test "$author" = rickyz || label
+        test "$author" = rendo || test "$author" = mobile-ar || test "$author" = rickyz || label
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         GH_REPO: ${{ github.repository }}

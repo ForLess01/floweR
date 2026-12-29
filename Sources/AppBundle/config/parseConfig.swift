@@ -185,7 +185,7 @@ func parseDeprecatedAfterLoginCommand(_ raw: OrderedJson, _ backtrace: ConfigBac
     if let array = raw.asArrayOrNil, array.count == 0 {
         return .success([])
     }
-    let msg = "after-login-command is deprecated since AeroSpace 0.19.0. https://github.com/nikitabobko/AeroSpace/issues/1482"
+    let msg = "after-login-command is deprecated since floweR 0.19.0. issue #1482"
     return .failure(.init(backtrace, msg))
 }
 
@@ -318,17 +318,17 @@ struct ParseConfigResult {
     if config.configVersion < .max {
         let msg = "The current 'config-version = \(config.configVersion)' is outdated. " +
             "Please consider migrating to 'config-version = \(ConfigVersion.max)'. " +
-            "See https://nikitabobko.github.io/AeroSpace/guide#config-version for the migration guide."
+            "See floweR docs: guide#config-version for the migration guide."
         c.warnings.append(.init(.emptyRoot, msg))
     }
     if let running = unsafe _experimentalNativeTabs, running != config.experimentalNativeTabs {
-        c.warnings.append(.init(.rootKey("experimental-native-tabs"), "Restart AeroSpace to change it from \(running) to \(config.experimentalNativeTabs)"))
+        c.warnings.append(.init(.rootKey("experimental-native-tabs"), "Restart floweR to change it from \(running) to \(config.experimentalNativeTabs)"))
     }
     return ParseConfigResult(config: config, errors: c.errors, warnings: c.warnings)
 }
 
 func parseIndentForNestedContainersWithTheSameOrientation(_ _: OrderedJson, _ backtrace: ConfigBacktrace) -> ResOrConfigParseDiagnostic<Void> {
-    let msg = "Deprecated. Please drop it from the config. See https://github.com/nikitabobko/AeroSpace/issues/96"
+    let msg = "Deprecated. Please drop it from the config. See issue #96"
     return .failure(.init(backtrace, msg))
 }
 

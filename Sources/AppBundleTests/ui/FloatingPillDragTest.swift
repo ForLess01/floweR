@@ -9,7 +9,7 @@ import Testing
 @Suite(.serializedGlobally)
 final class FloatingPillDragTest {
     private let panel = FloatingWindowsPanel.shared
-    private let suite = "rspace-pill-drag-\(UUID().uuidString)"
+    private let suite = "flower-pill-drag-\(UUID().uuidString)"
     private let items = [1, 2].map { (id: UInt64) in
         FloatingWindowItem(windowId: OpaqueWindowId(id), app: AppBadge(bundleId: "com.test.\(id)", name: "Test"), title: "Window \(id)")
     }

@@ -70,7 +70,7 @@ struct ConfigEditorTest {
     }
 
     @Test func savesThroughASymlinkAndKeepsTheLink() throws {
-        let dir = FileManager.default.temporaryDirectory.appending(path: "rspace-config-editor-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appending(path: "flower-config-editor-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let (target, link) = (dir.appending(path: "dotfiles.toml"), dir.appending(path: "link.toml"))

@@ -49,7 +49,7 @@ struct MenuBarPopup: View {
 
     private var permission: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("\(aeroSpaceAppName) needs the Accessibility permission to move windows")
+            Text("\(flowerAppName) needs the Accessibility permission to move windows")
                 .fixedSize(horizontal: false, vertical: true)
             Button("Allow…") {
                 viewModel.axPermissionStatus = .waitingWithPrompt
@@ -74,7 +74,7 @@ struct MenuBarPopup: View {
             }
             Spacer()
             if viewModel.axPermissionStatus == .granted {
-                FooterButton(viewModel.isEnabled ? "Pause \(aeroSpaceAppName)" : "Resume \(aeroSpaceAppName)", viewModel.isEnabled ? "pause.fill" : "play.fill", "E") {
+                FooterButton(viewModel.isEnabled ? "Pause \(flowerAppName)" : "Resume \(flowerAppName)", viewModel.isEnabled ? "pause.fill" : "play.fill", "E") {
                     Task.startUnstructured {
                         try await runLightSession(.menuBarButton, .forceRun) {
                             _ = await EnableCommand(args: EnableCmdArgs(rawArgs: [], targetState: .toggle)).run(.defaultEnv, .emptyStdin)
@@ -88,7 +88,7 @@ struct MenuBarPopup: View {
                     openConfig()
                 }
             }
-            FooterButton("Quit \(aeroSpaceAppName)", "power", "Q") {
+            FooterButton("Quit \(flowerAppName)", "power", "Q") {
                 Task.startUnstructured {
                     terminationHandler?.beforeTermination()
                     terminateApp()
@@ -143,7 +143,7 @@ private struct WorkspacesPage: View {
                 .padding(.horizontal, 6)
             }
         } else {
-            Label("\(aeroSpaceAppName) is paused. Your windows stay where they are.", systemImage: "pause.circle")
+            Label("\(flowerAppName) is paused. Your windows stay where they are.", systemImage: "pause.circle")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -295,7 +295,7 @@ private struct SettingsPage: View {
             }
         }
         .padding(.horizontal, 6)
-        // Saved changes only take effect when RSpace runs
+        // Saved changes only take effect when floweR runs
         .disabled(!viewModel.isEnabled)
     }
 

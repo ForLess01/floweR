@@ -17,14 +17,14 @@ fi
 PATH="$PATH:$(brew --prefix)/bin"
 export PATH
 
-brew list aerospace-dev-user/aerospace-dev-tap/aerospace-dev > /dev/null 2>&1 && brew uninstall aerospace-dev-user/aerospace-dev-tap/aerospace-dev # Compatibility. Drop after a while
-brew list nikitabobko/local-tap/aerospace-dev > /dev/null 2>&1 && brew uninstall nikitabobko/local-tap/aerospace-dev
-brew list aerospace > /dev/null 2>&1 && brew uninstall aerospace
-which brew-install-path > /dev/null 2>&1 || brew install nikitabobko/tap/brew-install-path
+brew list flower-dev-user/flower-dev-tap/flower-dev > /dev/null 2>&1 && brew uninstall flower-dev-user/flower-dev-tap/flower-dev # Compatibility. Drop after a while
+brew list rendo/local-tap/flower-dev > /dev/null 2>&1 && brew uninstall rendo/local-tap/flower-dev
+brew list flower > /dev/null 2>&1 && brew uninstall flower
+which brew-install-path > /dev/null 2>&1 || brew install rendo/tap/brew-install-path
 
 # Override HOMEBREW_CACHE. Otherwise, homebrew refuses to "redownload" the snapshot file
 # Maybe there is a better way, I don't know
-rm -rf /tmp/aerospace-from-sources-brew-cache
-HOMEBREW_CACHE=/tmp/aerospace-from-sources-brew-cache brew install-path ./.release/aerospace-dev.rb
+rm -rf /tmp/flower-from-sources-brew-cache
+HOMEBREW_CACHE=/tmp/flower-from-sources-brew-cache brew install-path ./.release/flower-dev.rb
 
-rm -rf "$(brew --prefix)/Library/Taps/aerospace-dev-user" # Compatibility. Drop after a while
+rm -rf "$(brew --prefix)/Library/Taps/flower-dev-user" # Compatibility. Drop after a while

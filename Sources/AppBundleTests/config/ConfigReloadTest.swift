@@ -9,7 +9,7 @@ struct ConfigReloadTest {
     init() { setUpWorkspacesForTests() }
 
     @Test func testAutomaticReloadKeepsLastValidConfig() async throws {
-        let file = FileManager.default.temporaryDirectory.appending(path: "rspace-\(UUID()).toml")
+        let file = FileManager.default.temporaryDirectory.appending(path: "flower-\(UUID()).toml")
         defer { try? FileManager.default.removeItem(at: file) }
         let previousURL = configUrl
         let previousMode = activeMode

@@ -35,7 +35,7 @@ struct WindowSessionTest {
         let window2 = TestWindow.new(id: 2, parent: b.rootTilingContainer)
         let session = await savedSession()
 
-        // Window 1 closed while RSpace was off, window 3 is new
+        // Window 1 closed while floweR was off, window 3 is new
         let window3 = TestWindow.new(id: 3, parent: a.rootTilingContainer)
         simulateRestart([window2, window3], into: a)
         _ = window1
@@ -123,7 +123,7 @@ struct WindowSessionTest {
     return session
 }
 
-/// RSpace forgets the tree when it restarts and detects every window in one workspace
+/// floweR forgets the tree when it restarts and detects every window in one workspace
 @MainActor private func simulateRestart(_ windows: [Window], into workspace: Workspace) {
     for workspace in Workspace.all {
         for child in workspace.children {

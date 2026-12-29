@@ -37,7 +37,7 @@ struct TrayMenuModelTest {
     }
 
     @Test func theSettingsPopupFollowsTheConfig() async throws {
-        let file = FileManager.default.temporaryDirectory.appending(path: "rspace-popup-\(UUID().uuidString).toml")
+        let file = FileManager.default.temporaryDirectory.appending(path: "flower-popup-\(UUID().uuidString).toml")
         try "config-version = 2\nnotice-position = 'center'\nshow-workspace-notice = false\n[mode.main.binding]\n".write(to: file, atomically: true, encoding: .utf8)
         let (previousUrl, previousMode, previousSettings) = (configUrl, activeMode, TrayMenuModel.shared.popupSettings)
         defer {

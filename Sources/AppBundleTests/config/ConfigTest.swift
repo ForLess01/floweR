@@ -51,7 +51,7 @@ struct ConfigTest {
         assertEquals(result.strWarnings, [
             "[WARNING] The current 'config-version = 1' is outdated. " +
                 "Please consider migrating to 'config-version = \(ConfigVersion.max)'. " +
-                "See https://nikitabobko.github.io/AeroSpace/guide#config-version for the migration guide.",
+                "See floweR docs: guide#config-version for the migration guide.",
         ])
     }
 
@@ -446,7 +446,7 @@ struct ConfigTest {
     }
 
     @Test func testTomlParser() {
-        // https://github.com/nikitabobko/AeroSpace/issues/1064
+        // issue #1064
         let errors = parseConfig(
             """
             [[[on-window-detected]]
@@ -540,7 +540,7 @@ struct ConfigTest {
         )
         assertEquals(
             result.strErrors,
-            ["[ERROR] after-login-command: after-login-command is deprecated since AeroSpace 0.19.0. https://github.com/nikitabobko/AeroSpace/issues/1482"],
+            ["[ERROR] after-login-command: after-login-command is deprecated since floweR 0.19.0. issue #1482"],
         )
 
         // Empty array is still accepted
@@ -635,7 +635,7 @@ struct ConfigTest {
         ).strErrors
         assertEquals(
             errors,
-            ["[ERROR] indent-for-nested-containers-with-the-same-orientation: Deprecated. Please drop it from the config. See https://github.com/nikitabobko/AeroSpace/issues/96"],
+            ["[ERROR] indent-for-nested-containers-with-the-same-orientation: Deprecated. Please drop it from the config. See issue #96"],
         )
     }
 

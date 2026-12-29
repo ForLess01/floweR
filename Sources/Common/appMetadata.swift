@@ -1,8 +1,8 @@
-public let stableAeroSpaceAppId: String = "bobko.aerospace"
+public let stableFlowerAppId: String = "dev.rendo.flower"
 #if DEBUG
-    public let aeroSpaceAppId: String = "bobko.aerospace.debug"
-    public let aeroSpaceAppName: String = "RSpace-Debug"
+    public let flowerAppId: String = "dev.rendo.flower.debug"
+    public let flowerAppName: String = "floweR-Debug"
 #else
-    public let aeroSpaceAppId: String = stableAeroSpaceAppId
-    public let aeroSpaceAppName: String = "RSpace"
+    public let flowerAppId: String = stableFlowerAppId
+    public let flowerAppName: String = "floweR"
 #endif

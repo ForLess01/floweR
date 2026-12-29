@@ -6,14 +6,14 @@ import Foundation
 /// Learns where each app belongs and how many windows the user wants in sight, and places new windows accordingly.
 ///
 /// Evidence, from strongest to weakest: the user moves a window to a workspace, and the user works with a window
-/// where it is. See PlacementHabits for how it adds up. Moves made by RSpace itself (config rules, session restore,
+/// where it is. See PlacementHabits for how it adds up. Moves made by floweR itself (config rules, session restore,
 /// scenes, undo, the drawer) aren't evidence, and a move that is undone or corrected right away is taken back.
 ///
 /// Config rules always decide the home of an app: once a rule moves an app's window, that app is never learned.
 /// Whatever the home is, a new window never opens on a workspace that has no readable spot left.
 @MainActor
 final class PlacementLearner {
-    /// False while RSpace moves windows on its own, so those moves don't teach anything
+    /// False while floweR moves windows on its own, so those moves don't teach anything
     @TaskLocal static var learnsFromMoves = true
 
     struct Placement: Codable, Equatable {
@@ -69,8 +69,8 @@ final class PlacementLearner {
         var countedAt: Date?
     }
 
-    private let storageKey = "rspace.learned-placement.v2"
-    private let legacyStorageKey = "rspace.learned-placement.v1"
+    private let storageKey = "flower.learned-placement.v2"
+    private let legacyStorageKey = "flower.learned-placement.v1"
     private let moveScore: Double = 1
     private let stayScore: Double = 0.5
     /// Share of a workspace's score that is lost when the user moves a window away from it
@@ -136,7 +136,7 @@ final class PlacementLearner {
         let placed = autoPlaced.removeValue(forKey: id).flatMap { now.timeIntervalSince($0.at) <= correctionWindow ? $0 : nil }
         let rejected = (reverted?.rejected ?? placed).flatMap { $0.workspace == source ? $0 : nil }
         guard source != targetName else {
-            autoPlaced[id] = rejected // Back where RSpace put it
+            autoPlaced[id] = rejected // Back where floweR put it
             conclude(app, window.app.name, reverted: reverted)
             return
         }
@@ -243,7 +243,7 @@ final class PlacementLearner {
             let limit = state.habits.windowLimit(display: display, now: now())
             guard limit != state.windowLimits[display] else { continue }
             state.windowLimits[display] = limit
-            if let limit { notify("RSpace now keeps up to \(limit) windows per workspace on this display") }
+            if let limit { notify("floweR now keeps up to \(limit) windows per workspace on this display") }
         }
         if let app {
             let old = placement(for: app)
@@ -255,7 +255,7 @@ final class PlacementLearner {
                     state.placements.append(learned)
                     notify("\(learned.appName) now opens on workspace \(home)", detail: undoHint, app: learned.badge, workspace: home)
                 } else if let old {
-                    notify("RSpace forgot where \(old.appName) opens", app: old.badge)
+                    notify("floweR forgot where \(old.appName) opens", app: old.badge)
                 }
             }
         }
@@ -286,7 +286,7 @@ final class PlacementLearner {
 
         if window.parent is TilingContainer && config.avoidCrowdedWorkspaces {
             justOpened[window.windowId] = now()
-            // Rules are explicit, so what RSpace guessed about crowding doesn't apply to them
+            // Rules are explicit, so what floweR guessed about crowding doesn't apply to them
             openWithRoom(window, in: home, maxWindows: ruleMovesWindow ? nil : windowLimit(home))
         } else if home !== current {
             let container: NonLeafTreeNodeObject = window.isFloating ? home.floatingWindowsContainer : home.rootTilingContainer
@@ -297,7 +297,7 @@ final class PlacementLearner {
         }
     }
 
-    /// Call when RSpace learned that `window` needs more space than its tile had.
+    /// Call when floweR learned that `window` needs more space than its tile had.
     /// If the windows don't fit anymore, the one that just opened there goes to a workspace with room.
     func minimumSizeLearned(_ window: Window) {
         guard config.avoidCrowdedWorkspaces, let workspace = window.nodeWorkspace, workspace.hasOverflowingTiles else { return }
@@ -388,7 +388,7 @@ final class PlacementLearner {
     /// Forgets the most recently learned placement
     func forgetLast() -> Placement? {
         guard let last = state.placements.last else {
-            notify("RSpace hasn't learned any placement yet")
+            notify("floweR hasn't learned any placement yet")
             return nil
         }
         return forget(app: last.app)
@@ -402,7 +402,7 @@ final class PlacementLearner {
         state.habits.forget(app: match.app)
         lastMoves = lastMoves.filter { $0.value.app != match.app }
         persist()
-        notify("RSpace forgot where \(forgotten.appName) opens", app: forgotten.badge)
+        notify("floweR forgot where \(forgotten.appName) opens", app: forgotten.badge)
         return forgotten
     }
 
@@ -413,10 +413,10 @@ final class PlacementLearner {
         lastMoves = [:]
         stays = [:]
         persist()
-        notify("RSpace forgot everything it learned about your windows")
+        notify("floweR forgot everything it learned about your windows")
     }
 
-    /// What RSpace has seen so far, one line per app and per display
+    /// What floweR has seen so far, one line per app and per display
     func statusLines() -> [String] {
         let now = now()
         let apps = state.habits.apps.keys.sorted().map { app in

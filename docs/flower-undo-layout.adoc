@@ -1,0 +1,29 @@
+= flower-undo-layout(1)
+include::util/man-attributes.adoc[]
+:manname: flower-undo-layout
+// tag::purpose[]
+:manpurpose: Undo the most recent layout change
+// end::purpose[]
+
+== Synopsis
+[verse]
+// tag::synopsis[]
+flower undo-layout [-h|--help]
+// end::synopsis[]
+
+== Description
+
+// tag::body[]
+Restore the previous arrangement after moving a window, resizing tiles, changing the layout, or applying a work scene. The session keeps up to 20 changes. Undo skips closed windows and keeps windows opened since the change.
+
+All three workflow commands are also available from the floweR menu. To use them as shortcuts, add keys that your config does not already bind to your existing `[mode.main.binding]` section. The default config binds every `alt-shift` letter, so these examples use `ctrl-alt`:
+
+[source,toml]
+----
+ctrl-alt-u = 'undo-layout'
+ctrl-alt-d = 'drawer toggle'
+ctrl-alt-e = 'scene apply Development'
+----
+// end::body[]
+
+include::util/man-footer.adoc[]

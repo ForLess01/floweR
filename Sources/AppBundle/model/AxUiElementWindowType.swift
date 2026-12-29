@@ -83,8 +83,8 @@ extension AxUiElementMock {
         // Fullscreen button is presented but disabled:
         // - Safari -> Pinterest -> Log in with Google
         // - Kap screen recorder https://github.com/wulkano/Kap
-        // - flameshot? https://github.com/nikitabobko/AeroSpace/issues/112
-        // - Drata Agent https://github.com/nikitabobko/AeroSpace/issues/134
+        // - flameshot? issue #112
+        // - Drata Agent issue #134
         guard case .succ(let isFullscreenButtonEnabled) = isButtonEnabled(Ax.fullscreenButtonAttr) else { return .timeout }
         if !isFullscreenButtonEnabled &&
             id != .gimp && // Gimp doesn't show fullscreen button
@@ -138,7 +138,7 @@ extension AxUiElementMock {
 
         // Just don't do anything with "Ghostty Quick Terminal" windows.
         // Its position and size are managed by the Ghostty itself
-        // https://github.com/nikitabobko/AeroSpace/issues/103
+        // issue #103
         // https://github.com/ghostty-org/ghostty/discussions/3512
         if id == .ghostty {
             guard case .succ(let identifier) = getIndividual(Ax.identifierAttr).asResOrTimeout else { return .timeout }
@@ -164,7 +164,7 @@ extension AxUiElementMock {
 
         // Emacs child frames (posframes, corfu completion popups, etc.)
         // These are transient UI elements that should not be managed as windows.
-        // https://github.com/nikitabobko/AeroSpace/issues/776
+        // issue #776
         if id == .emacs {
             guard case .succ(let subrole) = getIndividual(Ax.subroleAttr).asResOrTimeout else { return .timeout }
             if subrole == kAXFloatingWindowSubrole { return .succ(false) }
@@ -179,7 +179,7 @@ extension AxUiElementMock {
         // - Sonoma (macOS 14) keyboard layout switch (AXSubrole == AXDialog)
         // - IntelliJ context menu (right mouse click)
         // - Telegram context menu (right mouse click)
-        // - Share window purple "pill" indicator https://github.com/nikitabobko/AeroSpace/issues/1101. Title is not empty
+        // - Share window purple "pill" indicator issue #1101. Title is not empty
         // - Tooltips on links mouse hover in browsers (Chrome, Firefox)
         // - Tooltips on buttons (e.g. new tab, Extensions) mouse hover in browsers (Chrome, Firefox). Title is not empty
         // Make sure that the following AXWindow remain windows:
@@ -223,7 +223,7 @@ extension AxUiElementMock {
             .and { isFocusedWindowOfApp(axApp).map { !$0 } }
 
             .and { subrole.asResOrTimeout.map { $0 != kAXStandardWindowSubrole } }
-            // Share window purple "pill" indicator has "Window" title https://github.com/nikitabobko/AeroSpace/issues/1101
+            // Share window purple "pill" indicator has "Window" title issue #1101
             .and { getIndividual(Ax.titleAttr).asResOrTimeout.map { ($0 ?? "").isEmpty || $0 == "Window" } } // Maybe it doesn't work in non-English locale
         guard case .succ(let isWeirdPopup) = isWeirdPopup else { return .timeout }
         if isWeirdPopup {

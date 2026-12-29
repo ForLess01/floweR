@@ -187,7 +187,7 @@ struct MultiMonitorTopologyTest {
         #expect(builtin.visibleWorkspace.isSpanSlice)
 
         // User-facing workspace list never leaks internal slice names
-        assertEquals(Workspace.userWorkspaces.map(\.name).contains(where: { $0.hasPrefix("_rspace_span") }), false)
+        assertEquals(Workspace.userWorkspaces.map(\.name).contains(where: { $0.hasPrefix("_flower_span") }), false)
         updateTrayText()
         assertEquals(TrayMenuModel.shared.trayText, "T ⇄")
         assertEquals(TrayMenuModel.shared.monitorCount, 2)

@@ -1,4 +1,4 @@
-// WisprFlow changes it's activationPolicy during runtime which confuses AeroSpace
+// WisprFlow changes it's activationPolicy during runtime which confuses floweR
 // This first report is with one activationPolicy
 {
   "AXActivationPoint" : "<AXValue 0x600003dfe550> {value = x:-1.000000 y:1118.000000 type = kAXValueCGPointType}",

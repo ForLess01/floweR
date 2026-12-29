@@ -2,7 +2,7 @@ import AppKit
 import Common
 
 // Keeps tiles from overlapping when an app refuses to shrink below its own minimum size.
-// macOS doesn't expose a window's minimum size, so RSpace learns it: after laying out a tile,
+// macOS doesn't expose a window's minimum size, so floweR learns it: after laying out a tile,
 // it reads the window's actual size back, and when the window stayed bigger than its tile,
 // the next layout gives that tile enough room and takes the space from its siblings.
 

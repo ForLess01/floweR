@@ -1,0 +1,23 @@
+= flower-scene(1)
+include::util/man-attributes.adoc[]
+:manname: flower-scene
+// tag::purpose[]
+:manpurpose: Save and restore named work scenes
+// end::purpose[]
+
+== Synopsis
+[verse]
+// tag::synopsis[]
+flower scene list
+flower scene (save|apply|delete) [--] <name>
+// end::synopsis[]
+
+== Description
+
+// tag::body[]
+Arrange your windows, then run `flower scene save 'Development'`. Apply that arrangement later with `flower scene apply 'Development'`. Saving to an existing name replaces that scene.
+
+Scenes store workspace assignments, tile layouts, and floating status in local app preferences. Applying a scene uses the app identity and exact window title to match open windows. It skips missing or ambiguous matches and reports how many were restored. It does not launch apps or reopen windows. Unmatched windows stay in their current workspace. Use `undo-layout` to undo applying a scene.
+// end::body[]
+
+include::util/man-footer.adoc[]

@@ -1,40 +1,59 @@
-// Draws the app icon. Run from the repository root:
+// Draws the floweR app icon from resources/mark.svg. Run from the repository root:
 // swift script/draw-app-icon.swift resources/Assets.xcassets/AppIcon.appiconset/icon.png
 import AppKit
+import Foundation
 import SwiftUI
 
 func c(_ hex: UInt32) -> Color {
     Color(.sRGB, red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255)
 }
 
-/// An R made of three tiled windows. The bright tile is the focused one.
-struct Icon: View {
-    func tile(_ colors: [Color], _ r: RectangleCornerRadii) -> some View {
-        let s = UnevenRoundedRectangle(cornerRadii: r, style: .continuous)
-        return s.fill(LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom))
-            .overlay { s.strokeBorder(LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0)], startPoint: .top, endPoint: .center), lineWidth: 4) }
-            .shadow(color: .black.opacity(0.28), radius: 14, y: 10)
+func renderMarkImage() -> NSImage {
+    let svgPath = URL(filePath: FileManager.default.currentDirectoryPath).appending(path: "resources/mark.svg")
+    let tempPng = FileManager.default.temporaryDirectory.appending(path: "flower-mark-\(UUID().uuidString).png")
+    defer { try? FileManager.default.removeItem(at: tempPng) }
+    let rsvg = ["/opt/homebrew/bin/rsvg-convert", "/usr/local/bin/rsvg-convert"].first { FileManager.default.isExecutableFile(atPath: $0) }
+    if let rsvg {
+        let proc = Process()
+        proc.executableURL = URL(filePath: rsvg)
+        proc.arguments = ["-w", "720", "-h", "720", svgPath.path, "-o", tempPng.path]
+        try? proc.run()
+        proc.waitUntilExit()
+        if proc.terminationStatus == 0, let img = NSImage(contentsOf: tempPng) {
+            return img
+        }
     }
+    return NSImage(contentsOf: svgPath)!
+}
+
+struct Icon: View {
+    let mark: NSImage
+
     var body: some View {
         let body = RoundedRectangle(cornerRadius: 186, style: .continuous)
         ZStack {
-            body.fill(LinearGradient(colors: [c(0x26313d), c(0x0c1117)], startPoint: .top, endPoint: .bottom))
-                .overlay { body.strokeBorder(LinearGradient(colors: [.white.opacity(0.35), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom), lineWidth: 5) }
-                .shadow(color: .black.opacity(0.3), radius: 14, y: 12)
-            HStack(spacing: 28) {
-                tile([c(0xf4f8fc), c(0xc9d6e2)], .init(topLeading: 48, bottomLeading: 48, bottomTrailing: 20, topTrailing: 20)).frame(width: 170)
-                VStack(alignment: .leading, spacing: 28) {
-                    tile([c(0xffc468), c(0xff9a2e)], .init(topLeading: 20, bottomLeading: 20, bottomTrailing: 138, topTrailing: 138)).frame(width: 300, height: 276)
-                    tile([c(0x8fa3b5), c(0x5f7487)], .init(topLeading: 20, bottomLeading: 20, bottomTrailing: 48, topTrailing: 190)).frame(width: 300, height: 224)
+            body.fill(LinearGradient(colors: [c(0xf9f8f5), c(0xe8e5de)], startPoint: .top, endPoint: .bottom))
+                .overlay {
+                    body.strokeBorder(
+                        LinearGradient(colors: [.white.opacity(0.9), .black.opacity(0.08)], startPoint: .top, endPoint: .bottom),
+                        lineWidth: 5,
+                    )
                 }
-            }
-            .frame(height: 528)
+                .shadow(color: .black.opacity(0.24), radius: 14, y: 12)
+            Image(nsImage: mark)
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 630, height: 630)
+                .shadow(color: c(0x132a41).opacity(0.14), radius: 12, y: 8)
         }
-        .frame(width: 824, height: 824).frame(width: 1024, height: 1024)
+        .frame(width: 824, height: 824)
+        .frame(width: 1024, height: 1024)
     }
 }
+
 MainActor.assumeIsolated {
-    let renderer = ImageRenderer(content: Icon())
+    let renderer = ImageRenderer(content: Icon(mark: renderMarkImage()))
     renderer.scale = 1
     let png = NSBitmapImageRep(cgImage: renderer.cgImage!).representation(using: .png, properties: [:])!
     try! png.write(to: URL(filePath: CommandLine.arguments[1]))

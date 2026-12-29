@@ -25,21 +25,21 @@ fi
 ./test.sh
 ./build-release.sh --build-version "$build_version"
 
-git tag -a "v$build_version" -m "v$build_version" && git push git@github.com:nikitabobko/AeroSpace.git "v$build_version"
-link="https://github.com/nikitabobko/AeroSpace/releases/new?tag=v$build_version"
+git tag -a "v$build_version" -m "v$build_version" && git push git@github.com:rendo/floweR.git "v$build_version"
+link="https://github.com/rendo/floweR/releases/new?tag=v$build_version"
 open "$link" || { echo "$link"; exit 1; }
 sleep 1
-open -R "./.release/AeroSpace-v$build_version.zip"
+open -R "./.release/floweR-v$build_version.zip"
 
 echo "Please upload .zip to GitHub release and hit Enter"
 read -r
 
 ./script/build-brew-cask.sh \
-    --cask-name aerospace \
-    --zip-uri "https://github.com/nikitabobko/AeroSpace/releases/download/v$build_version/AeroSpace-v$build_version.zip" \
+    --cask-name flower \
+    --zip-uri "https://github.com/rendo/floweR/releases/download/v$build_version/floweR-v$build_version.zip" \
     --build-version "$build_version"
 
 eval "$cask_git_repo_path/pin.sh"
-cp -r .release/aerospace.rb "$cask_git_repo_path/Casks/aerospace.rb"
+cp -r .release/flower.rb "$cask_git_repo_path/Casks/flower.rb"
 
 ./script/publish-site.sh
