@@ -14,6 +14,7 @@ struct MenuBarPopup: View {
     @Environment(\.dismiss) private var dismiss
     @State var page: Page = .workspaces
     @State private var permissionError: String?
+    @ObservedObject private var updater = AppUpdater.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -26,6 +27,11 @@ struct MenuBarPopup: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 if viewModel.lastReloadConfigContainedWarnings && viewModel.isEnabled { warnings }
+                if let release = updater.available {
+                    Button { openSettingsWindow() } label: {
+                        Label("Update to \(release.version.description)", systemImage: "arrow.down.circle.fill")
+                    }
+                }
                 switch page {
                     case .workspaces: WorkspacesPage(close: close)
                     case .settings: SettingsPage(openFullSettings: openSettingsWindow)

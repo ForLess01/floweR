@@ -381,6 +381,20 @@ Settings that belong to the config are saved in your config file.
 Only the changed option is edited. Comments and everything else stay as they are, and the config is reloaded right away.
 If the file has errors, or floweR can't change only that option, it shows a message and doesn't save anything.
 
+[#updates]
+=== Updates
+
+floweR looks for a new version on GitHub when it starts and then once a day.
+When there is one, it shows a notice, and the menu bar popup and the Settings window have a button to update.
+Nothing is downloaded or installed until you press "Update & Restart".
+
+floweR checks the checksum and the signature of the download before it replaces the app and the `flower` CLI, and then it opens again.
+All versions have the same signature, so macOS keeps the Accessibility permission.
+The version that you had before is saved in `~/Library/Application Support/floweR/Backups/before-update`.
+
+To only check by hand, turn off "Check for updates automatically" in Settings.
+Versions that you build yourself don't update.
+
 [#notices]
 === Notices
 

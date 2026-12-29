@@ -96,6 +96,7 @@ private struct SettingsWindowView: View {
     let displayAppName: String
     let displayVersion: String
     @EnvironmentObject var viewModel: TrayMenuModel
+    @ObservedObject private var updater = AppUpdater.shared
     @State private var section: SettingsSection = .general
     @State private var saveError: String?
     @State private var newAppEntry: String = ""
@@ -229,6 +230,8 @@ private struct SettingsWindowView: View {
             Toggle("Auto-reload config when saved", isOn: boolBinding("auto-reload-config", \.autoReloadConfig))
         }
         .disabled(controlsDisabled)
+
+        Section("Updates") { UpdateSettings(updater: updater) }
 
         Section("Menu Bar & Input") {
             Picker("Menu bar display", selection: $viewModel.menuBarSettings.displayStyle) {

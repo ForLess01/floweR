@@ -80,6 +80,8 @@ brew install --cask forless01/tap/flower
 > [!NOTE]
 > `floweR` is not notarized by Apple. The cask removes the quarantine attribute, so review the source and the release before you install it.
 
+floweR tells you when there is a new version. To install it, press **Update & Restart** in Settings.
+
 **Or build it locally.** Requires **macOS 14+** and **Xcode / Swift 6.2**.
 
 ```bash
