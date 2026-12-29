@@ -393,7 +393,7 @@ All versions have the same signature, so macOS keeps the Accessibility permissio
 The version that you had before is saved in `~/Library/Application Support/floweR/Backups/before-update`.
 
 To only check by hand, turn off "Check for updates automatically" in Settings.
-Versions that you build yourself don't update.
+Only release versions like `1.2.3` update. Your own builds don't if their version has a suffix, for example `1.2.3-local`.
 
 [#notices]
 === Notices

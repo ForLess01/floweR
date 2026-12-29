@@ -43,6 +43,7 @@ final class AppUpdaterTest {
     private var latest: Result<String, UpdateError> = .success("1.1.0")
     private var installError: UpdateError?
     private var log: [String] = []
+    private var fetchDelay: Duration = .zero
 
     deinit { UserDefaults().removePersistentDomain(forName: suite) }
 
@@ -50,6 +51,7 @@ final class AppUpdaterTest {
         AppUpdater(installedVersion: installed, defaults: try #require(UserDefaults(suiteName: suite)), client: UpdateClient(
             fetchLatest: { [unowned self] in
                 log.append("fetch")
+                try await Task.sleep(for: fetchDelay)
                 return AppRelease(version: try #require(ReleaseVersion(try latest.get())), sha256: "")
             },
             install: { [unowned self] release, installed, onStep in
@@ -110,6 +112,34 @@ final class AppUpdaterTest {
         await updater.install()
         assertEquals(updater.problem, nil)
         assertEquals(log.suffix(2), ["install 1.1.0 over 1.0.0", "quit"])
+    }
+
+    @Test func togglingAutomaticChecksDoesntBreakTheRunningCheck() async throws {
+        fetchDelay = .milliseconds(200)
+        let updater = try makeUpdater()
+        updater.start()
+        try await Task.sleep(for: .milliseconds(50))
+        assertEquals(updater.activity, .checking)
+        updater.checksAutomatically = false
+        updater.checksAutomatically = true
+        try await Task.sleep(for: .milliseconds(400))
+        assertEquals(updater.problem, nil)
+        assertEquals(updater.available?.version.description, "1.1.0")
+        assertEquals(log, ["fetch", "notify 1.1.0"])
+        updater.checksAutomatically = false
+    }
+
+    @Test func tellsWhenTheAppReopensWithoutTheUpdate() async throws {
+        let updater = try makeUpdater()
+        await updater.check()
+        await updater.install()
+
+        let reopened = try makeUpdater()
+        await reopened.check()
+        assertEquals(reopened.problem, "The update to 1.1.0 didn't finish. Try again or download it from the release page")
+        let updated = try makeUpdater(installed: "1.1.0")
+        await updated.check()
+        assertEquals(updated.problem, nil)
     }
 
     @Test func remembersThatAutomaticChecksAreOff() throws {

@@ -109,7 +109,7 @@ struct UpdateInstaller: Sendable {
             done
             if mv "$app" "$stage/old.app"; then
                 if mv "$stage/new.app" "$app"; then
-                    while [ $# -ge 2 ]; do mv -f "$1" "$2"; shift 2; done
+                    while [ $# -ge 2 ]; do mv -f "$1" "$2" || rm -f "$1"; shift 2; done
                     rm -rf "$previous"
                     mkdir -p "$previous" && mv "$stage/old.app" "$previous/floweR.app"
                 else

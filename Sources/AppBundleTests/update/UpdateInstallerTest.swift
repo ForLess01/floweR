@@ -117,6 +117,21 @@ final class UpdateInstallerTest {
         try expectNoLeftovers()
     }
 
+    @Test func aLockedCliDoesntStopTheUpdateOrLeaveFiles() async throws {
+        try run("/usr/bin/chflags", "uchg", cli.path)
+        defer { try? run("/usr/bin/chflags", "nouchg", cli.path) }
+        let (release, zip) = try makeRelease("1.1.0")
+        let finished = Process()
+        finished.executableURL = URL(filePath: "/usr/bin/true")
+        try finished.run()
+        finished.waitUntilExit()
+        try await installer(zip: zip).install(release, replacing: try #require(ReleaseVersion("1.0.0")), pid: finished.processIdentifier) { _ in }
+        for _ in 0 ..< 100 where !FileManager.default.fileExists(atPath: opened.path) { try await Task.sleep(for: .milliseconds(100)) }
+        assertEquals(version(of: app), "1.1.0")
+        assertEquals(try String(contentsOf: cli, encoding: .utf8), "old cli")
+        try expectNoLeftovers()
+    }
+
     @Test func aDamagedDownloadChangesNothing() async throws {
         let (release, zip) = try makeRelease("1.1.0")
         let damaged = AppRelease(version: release.version, sha256: String(release.sha256.reversed()))
