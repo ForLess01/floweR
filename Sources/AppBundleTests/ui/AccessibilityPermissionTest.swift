@@ -201,6 +201,9 @@ struct AccessibilityPermissionTest {
 
         let settingsWindow = SettingsWindowController.shared.makeWindow()
         assertEquals(settingsWindow.identifier?.rawValue, settingsWindowId)
+        #expect(settingsWindow.styleMask.contains(.fullSizeContentView))
+        #expect(settingsWindow.titleVisibility == .hidden)
+        #expect(settingsWindow.titlebarAppearsTransparent == true)
         #expect(settingsWindow.collectionBehavior.contains(.moveToActiveSpace))
         #expect(!settingsWindow.collectionBehavior.contains(.canJoinAllSpaces))
         #expect(settingsWindow.isReleasedWhenClosed == false)

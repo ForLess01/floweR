@@ -33,21 +33,26 @@ final class SettingsWindowController {
         window.orderFrontRegardless()
     }
 
-    func makeWindow() -> NSWindow {
+    func makeWindow(displayAppName: String = flowerAppName, displayVersion: String = flowerAppVersion) -> NSWindow {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 740, height: 540),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            contentRect: NSRect(x: 0, y: 0, width: 760, height: 540),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false,
         )
         window.identifier = NSUserInterfaceItemIdentifier(settingsWindowId)
-        window.title = "\(flowerAppName) Settings"
+        window.title = "\(displayAppName) Settings"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.isMovableByWindowBackground = true
         window.minSize = NSSize(width: 680, height: 480)
         window.isReleasedWhenClosed = false
         window.collectionBehavior = [.moveToActiveSpace]
-        window.toolbarStyle = .unified
         window.contentView = NSHostingView(
-            rootView: SettingsWindowView().environmentObject(TrayMenuModel.shared),
+            rootView: SettingsWindowView(
+                displayAppName: displayAppName,
+                displayVersion: displayVersion,
+            ).environmentObject(TrayMenuModel.shared),
         )
         return window
     }
@@ -88,6 +93,8 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
 
 @MainActor
 private struct SettingsWindowView: View {
+    let displayAppName: String
+    let displayVersion: String
     @EnvironmentObject var viewModel: TrayMenuModel
     @State private var section: SettingsSection = .general
     @State private var saveError: String?
@@ -97,27 +104,9 @@ private struct SettingsWindowView: View {
     private var controlsDisabled: Bool { !viewModel.isEnabled || viewModel.axPermissionStatus != .granted }
 
     var body: some View {
-        NavigationSplitView {
-            VStack(spacing: 0) {
-                VStack(spacing: 5) {
-                    FlowerFullLogoView()
-                        .frame(height: 78)
-                    Text("v\(flowerAppVersion)")
-                        .font(.caption2.monospaced())
-                        .foregroundStyle(.tertiary)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 14)
-                .padding(.bottom, 10)
-
-                List(SettingsSection.allCases, selection: $section) { item in
-                    Label(item.rawValue, systemImage: item.icon)
-                        .tag(item)
-                }
-                .listStyle(.sidebar)
-            }
-            .navigationSplitViewColumnWidth(min: 184, ideal: 200, max: 224)
-        } detail: {
+        HStack(spacing: 0) {
+            sidebar
+            Divider()
             VStack(spacing: 0) {
                 detailHeader
                 Divider()
@@ -150,8 +139,43 @@ private struct SettingsWindowView: View {
                     .formStyle(.grouped)
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minWidth: 680, minHeight: 480)
+        .ignoresSafeArea(.container, edges: .top)
+    }
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(spacing: 5) {
+                FlowerFullLogoView()
+                    .frame(height: 76)
+                Text("v\(displayVersion)")
+                    .font(.caption2.monospaced())
+                    .foregroundStyle(.tertiary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 38)
+            .padding(.bottom, 14)
+
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(SettingsSection.allCases) { item in
+                    SidebarSectionRow(
+                        title: item.rawValue,
+                        icon: item.icon,
+                        isSelected: section == item,
+                    ) {
+                        section = item
+                    }
+                }
+            }
+            .padding(.horizontal, 10)
+
+            Spacer(minLength: 0)
+        }
+        .frame(width: 204)
+        .frame(maxHeight: .infinity)
+        .background(.primary.opacity(0.03))
     }
 
     private var detailHeader: some View {
@@ -179,8 +203,9 @@ private struct SettingsWindowView: View {
             .controlSize(.small)
             .help("Open \(configDotfileName) in your text editor")
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 18)
+        .padding(.top, 14)
+        .padding(.bottom, 12)
     }
 
     @ViewBuilder
@@ -200,7 +225,7 @@ private struct SettingsWindowView: View {
     @ViewBuilder
     private var generalSection: some View {
         Section("Startup & Config") {
-            Toggle("Open \(flowerAppName) at login", isOn: boolBinding("start-at-login", \.startAtLogin))
+            Toggle("Open \(displayAppName) at login", isOn: boolBinding("start-at-login", \.startAtLogin))
             Toggle("Auto-reload config when saved", isOn: boolBinding("auto-reload-config", \.autoReloadConfig))
         }
         .disabled(controlsDisabled)
@@ -457,8 +482,8 @@ private struct SettingsWindowView: View {
                     Text(viewModel.axPermissionStatus == .granted ? "Accessibility Enabled" : "Accessibility Required")
                         .font(.headline)
                     Text(viewModel.axPermissionStatus == .granted
-                        ? "\(flowerAppName) has permission to arrange and focus windows."
-                        : "\(flowerAppName) needs Accessibility permission in System Settings to manage windows.")
+                        ? "\(displayAppName) has permission to arrange and focus windows."
+                        : "\(displayAppName) needs Accessibility permission in System Settings to manage windows.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -590,10 +615,55 @@ private struct SettingsWindowView: View {
     }
 }
 
+private struct SidebarSectionRow: View {
+    let title: String
+    let icon: String
+    let isSelected: Bool
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 9) {
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(isSelected ? .white : .secondary)
+                    .frame(width: 18)
+                Text(title)
+                    .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? .white : .primary)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .background(background, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+    }
+
+    private var background: Color {
+        if isSelected {
+            Color.accentColor
+        } else if isHovered {
+            Color.primary.opacity(0.07)
+        } else {
+            Color.clear
+        }
+    }
+}
+
 private struct FlowerFullLogoView: View {
     var body: some View {
-        if NSImage(named: NSImage.Name("FlowerLogo")) != nil {
+        if Bundle.main.image(forResource: NSImage.Name("FlowerLogo")) != nil {
             Image("FlowerLogo")
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .accessibilityLabel(flowerAppName)
+        } else if let image = NSImage(named: NSImage.Name("FlowerLogo")) {
+            Image(nsImage: image)
                 .resizable()
                 .interpolation(.high)
                 .aspectRatio(contentMode: .fit)

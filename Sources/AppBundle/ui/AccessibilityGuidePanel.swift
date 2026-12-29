@@ -16,12 +16,7 @@ final class AccessibilityGuideController {
         guard !isUnitTest else { return }
         let panel = panel ?? makePanel()
         self.panel = panel
-        if let hostingView = panel.contentView {
-            let fittingSize = hostingView.fittingSize
-            if fittingSize.height > 0 {
-                panel.setContentSize(NSSize(width: 360, height: fittingSize.height))
-            }
-        }
+        fitPanelHeight(panel)
         positionBesideSystemSettings(panel)
         panel.orderFrontRegardless()
     }
@@ -30,19 +25,30 @@ final class AccessibilityGuideController {
         panel?.orderOut(nil)
     }
 
-    func makePanel() -> NSPanel {
+    func makePanel(displayAppName: String = flowerAppName) -> NSPanel {
         let panel = AccessibilityGuidePanel()
         let rootView = AccessibilityGuideView(
+            displayAppName: displayAppName,
             onDismiss: { [weak self] in self?.hide() },
         )
         .environmentObject(TrayMenuModel.shared)
 
-        let hostingView = NSHostingView(rootView: rootView)
-        hostingView.sizingOptions = [.preferredContentSize]
-        panel.contentView = hostingView
-        let fittingSize = hostingView.fittingSize
-        panel.setContentSize(NSSize(width: 360, height: max(fittingSize.height, 180)))
+        let controller = NSHostingController(rootView: rootView)
+        controller.sizingOptions = .preferredContentSize
+        panel.contentViewController = controller
+        let target = controller.sizeThatFits(in: CGSize(width: 360, height: CGFloat.greatestFiniteMagnitude))
+        panel.setContentSize(NSSize(width: 360, height: max(ceil(target.height), 210)))
         return panel
+    }
+
+    private func fitPanelHeight(_ panel: NSPanel) {
+        if let hosting = panel.contentViewController {
+            hosting.view.layoutSubtreeIfNeeded()
+            let fitting = hosting.view.fittingSize
+            if fitting.height > 0 {
+                panel.setContentSize(NSSize(width: 360, height: max(ceil(fitting.height), 210)))
+            }
+        }
     }
 
     private func positionBesideSystemSettings(_ panel: NSPanel) {
@@ -84,6 +90,7 @@ private final class AccessibilityGuidePanel: NSPanel {
 
 private struct AccessibilityGuideView: View {
     @EnvironmentObject var viewModel: TrayMenuModel
+    let displayAppName: String
     let onDismiss: () -> Void
 
     @State private var actionError: String?
@@ -108,6 +115,7 @@ private struct AccessibilityGuideView: View {
         }
         .padding(16)
         .frame(width: 360)
+        .fixedSize(horizontal: false, vertical: true)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -141,7 +149,7 @@ private struct AccessibilityGuideView: View {
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(isGranted ? "\(flowerAppName) is Ready" : "Set up \(flowerAppName)")
+                Text(isGranted ? "\(displayAppName) is Ready" : "Set up \(displayAppName)")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.primary)
                 Text(isGranted
@@ -176,17 +184,17 @@ private struct AccessibilityGuideView: View {
 
             GuideStepCard(
                 number: 2,
-                title: "Turn on \(flowerAppName)",
-                detail: "Find \(flowerAppName) in the list and switch the toggle on.",
+                title: "Turn on \(displayAppName)",
+                detail: "Find \(displayAppName) in the list and switch the toggle on.",
                 state: settingsOpened ? .active : .upcoming,
             ) {
-                SystemSettingsTogglePreview()
+                SystemSettingsTogglePreview(appName: displayAppName)
             }
 
             GuideStepCard(
                 number: 3,
                 title: "Automatic activation",
-                detail: "\(flowerAppName) detects permission immediately — no restart needed.",
+                detail: "\(displayAppName) detects permission immediately — no restart needed.",
                 state: .upcoming,
             )
         }
@@ -233,7 +241,7 @@ private struct AccessibilityGuideView: View {
                 HStack(spacing: 4) {
                     Image(systemName: showTroubleshooting ? "chevron.down" : "chevron.right")
                         .font(.system(size: 9, weight: .semibold))
-                    Text("Toggle already enabled or \(flowerAppName) not listed?")
+                    Text("Toggle already enabled or \(displayAppName) not listed?")
                         .font(.caption)
                 }
                 .foregroundStyle(.secondary)
@@ -288,7 +296,7 @@ private struct AccessibilityGuideView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Accessibility Granted")
                     .font(.system(size: 13.5, weight: .semibold))
-                Text("\(flowerAppName) is now managing your workspaces.")
+                Text("\(displayAppName) is now managing your workspaces.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -440,6 +448,8 @@ private struct GuideStepCard<Extra: View>: View {
 
 /// Miniature visual cue showing the exact macOS Accessibility row the user should toggle on.
 private struct SystemSettingsTogglePreview: View {
+    let appName: String
+
     var body: some View {
         HStack(spacing: 8) {
             if let icon = NSApp?.applicationIconImage {
@@ -448,7 +458,7 @@ private struct SystemSettingsTogglePreview: View {
                     .interpolation(.high)
                     .frame(width: 20, height: 20)
             }
-            Text(flowerAppName)
+            Text(appName)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.primary)
             Spacer(minLength: 0)
@@ -472,7 +482,7 @@ private struct SystemSettingsTogglePreview: View {
         }
         .padding(.top, 2)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Example row in System Settings showing \(flowerAppName) switched on")
+        .accessibilityLabel("Example row in System Settings showing \(appName) switched on")
     }
 }
 
