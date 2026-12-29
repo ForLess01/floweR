@@ -135,7 +135,7 @@ final class FloatingPillDragTest {
 
         let (bar, frame) = (card, panel.frame)
         panel.hover(true)
-        layOut()
+        try await layOut(until: { self.panel.model.cardSize.width > 80 })
         #expect(panel.model.cardSize.width > 80)
         assertEquals(panel.model.cardSize.height, bar.height)
         // Only the content opens. The bar with the icons stays.
@@ -147,7 +147,7 @@ final class FloatingPillDragTest {
         assertEquals(panel.model.items.count, 1)
 
         panel.hover(false)
-        layOut()
+        try await layOut(until: { self.panel.model.cardSize.width == FloatingWindowsPillCard.barWidth })
         assertEquals(panel.model.cardSize.width, FloatingWindowsPillCard.barWidth)
     }
 
@@ -208,6 +208,15 @@ final class FloatingPillDragTest {
     private func hide() async throws {
         panel.update(items: [], shortcutHint: nil)
         while panel.isVisible { try await Task.sleep(for: .milliseconds(10)) }
+    }
+
+    /// Some macOS versions report the new size only while the animation runs
+    private func layOut(until condition: () -> Bool) async throws {
+        layOut()
+        for _ in 0 ..< 200 where !condition() {
+            try await Task.sleep(for: .milliseconds(10))
+            layOut()
+        }
     }
 
     private func show() {
