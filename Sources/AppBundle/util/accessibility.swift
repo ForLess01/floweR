@@ -2,27 +2,94 @@ import AppKit
 import Common
 import PrivateApi
 
+let accessibilitySettingsURLs: [URL] = [
+    URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!,
+    URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility")!,
+    URL(filePath: "/System/Applications/System Settings.app"),
+]
+
+enum AccessibilityPermissionActionResult: Equatable {
+    case granted
+    case openedSettings
+    case failedToOpenSettings
+}
+
 @MainActor
-func waitForAccessibilityPermission_nonCancellable() async {
-    let options = [axTrustedCheckOptionPrompt: true]
+struct AccessibilityPermissionClient {
+    var isTrusted: @MainActor (_ prompt: Bool) -> Bool
+    var resetStaleEntry: @MainActor () async -> Void
+    var openURL: @MainActor (URL) -> Bool
+    var sleep: @MainActor () async -> Void
+
+    static let live = AccessibilityPermissionClient(
+        isTrusted: { prompt in
+            if prompt {
+                let options = [axTrustedCheckOptionPrompt: true]
+                return AXIsProcessTrustedWithOptions(options as CFDictionary)
+            }
+            return AXIsProcessTrusted()
+        },
+        resetStaleEntry: {
+            await resetAccessibilityEntry()
+        },
+        openURL: { url in
+            NSWorkspace.shared.open(url)
+        },
+        sleep: {
+            try? await Task.sleep(for: .milliseconds(500))
+        },
+    )
+}
+
+@MainActor
+func waitForAccessibilityPermission_nonCancellable(client: AccessibilityPermissionClient = .live) async {
+    if client.isTrusted(false) {
+        TrayMenuModel.shared.axPermissionStatus = .granted
+        return
+    }
+    TrayMenuModel.shared.axPermissionStatus = .waiting
+    // Clear any stale TCC signature entry before prompting so macOS registers the current binary cleanly.
+    await client.resetStaleEntry()
+    if client.isTrusted(true) {
+        TrayMenuModel.shared.axPermissionStatus = .granted
+        return
+    }
     while true {
-        let status = TrayMenuModel.shared.axPermissionStatus == .waitingWithPrompt
-            ? AXIsProcessTrustedWithOptions(options as CFDictionary)
-            : AXIsProcessTrusted()
-        if status {
+        await client.sleep()
+        if client.isTrusted(false) {
             TrayMenuModel.shared.axPermissionStatus = .granted
             break
         }
-        if TrayMenuModel.shared.axPermissionStatus == .waitingWithPrompt {
-            resetAccessibility() // Because macOS doesn't reset it for us when the app signature changes...
-        }
-        TrayMenuModel.shared.axPermissionStatus = .waiting
-        try? await Task.sleep(for: .seconds(1))
     }
 }
 
-private func resetAccessibility() {
-    _ = try? Process.run(URL(filePath: "/usr/bin/tccutil"), arguments: ["reset", "Accessibility", flowerAppId])
+@MainActor
+@discardableResult
+func requestAccessibilityPermissionAndOpenSettings(
+    client: AccessibilityPermissionClient = .live,
+) -> AccessibilityPermissionActionResult {
+    if client.isTrusted(false) || client.isTrusted(true) {
+        TrayMenuModel.shared.axPermissionStatus = .granted
+        return .granted
+    }
+    for url in accessibilitySettingsURLs where client.openURL(url) {
+        TrayMenuModel.shared.axPermissionStatus = .settingsOpened
+        return .openedSettings
+    }
+    return .failedToOpenSettings
+}
+
+private func resetAccessibilityEntry() async {
+    await Task.detached(priority: .utility) {
+        let process = Process()
+        process.executableURL = URL(filePath: "/usr/bin/tccutil")
+        process.arguments = ["reset", "Accessibility", flowerAppId]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        if (try? process.run()) != nil {
+            process.waitUntilExit()
+        }
+    }.value
 }
 
 protocol ReadableAttr: Sendable {

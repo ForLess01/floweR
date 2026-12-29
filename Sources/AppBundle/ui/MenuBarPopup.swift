@@ -13,6 +13,7 @@ struct MenuBarPopup: View {
     @EnvironmentObject var viewModel: TrayMenuModel
     @Environment(\.dismiss) private var dismiss
     @State var page: Page = .workspaces
+    @State private var permissionError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -48,14 +49,61 @@ struct MenuBarPopup: View {
     }
 
     private var permission: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("\(flowerAppName) needs the Accessibility permission to move windows")
-                .fixedSize(horizontal: false, vertical: true)
-            Button("Allow…") {
-                viewModel.axPermissionStatus = .waitingWithPrompt
-                close()
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 12) {
+                PermissionAppBadge()
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Accessibility Access Required")
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(.primary)
+                    Text("\(flowerAppName) needs Accessibility permission to arrange and move your windows.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                PermissionStepRow(number: 1, text: "Open System Settings → Privacy & Security → Accessibility")
+                PermissionStepRow(number: 2, text: "Enable \(flowerAppName) — it starts automatically")
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(.primary.opacity(0.08), lineWidth: 1)
+            }
+
+            Button {
+                switch requestAccessibilityPermissionAndOpenSettings() {
+                    case .granted:
+                        permissionError = nil
+                    case .openedSettings:
+                        permissionError = nil
+                        close()
+                    case .failedToOpenSettings:
+                        permissionError = "Couldn't open System Settings. Open Privacy & Security → Accessibility manually."
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(viewModel.axPermissionStatus == .settingsOpened ? "Open Settings Again" : "Open Accessibility Settings")
+                    Image(systemName: "arrow.up.forward")
+                        .font(.caption.weight(.semibold))
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(PrimaryActionButtonStyle())
+            .keyboardShortcut(.defaultAction)
+
+            if let permissionError {
+                Label(permissionError, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .padding(.top, 2)
     }
 
     private var warnings: some View {
@@ -69,8 +117,20 @@ struct MenuBarPopup: View {
 
     private var footer: some View {
         HStack(spacing: 4) {
-            if viewModel.axPermissionStatus == .granted, let token: RunSessionGuard = .isServerEnabled, !serverArgs.isReadOnly {
-                workflowMenu(token).fixedSize()
+            if viewModel.axPermissionStatus == .granted {
+                if let token: RunSessionGuard = .isServerEnabled, !serverArgs.isReadOnly {
+                    workflowMenu(token).fixedSize()
+                }
+            } else {
+                HStack(spacing: 6) {
+                    ProgressView()
+                        .controlSize(.mini)
+                    Text(viewModel.axPermissionStatus == .settingsOpened ? "Waiting for toggle in Settings…" : "Waiting for permission…")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                .padding(.leading, 2)
             }
             Spacer()
             if viewModel.axPermissionStatus == .granted {
@@ -395,6 +455,99 @@ private struct HighlightButtonStyle: ButtonStyle {
                 case isHovered: 0.08
                 default: 0
             }
+        }
+    }
+}
+
+private struct PermissionAppBadge: View {
+    var body: some View {
+        ZStack(alignment: .bottomTrailing) {
+            appIcon
+                .frame(width: 44, height: 44)
+            Image(systemName: "lock.shield.fill")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 19, height: 19)
+                .background(Color.accentColor, in: Circle())
+                .overlay {
+                    Circle().strokeBorder(.background, lineWidth: 1.5)
+                }
+                .offset(x: 3, y: 3)
+        }
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var appIcon: some View {
+        if let icon = NSApp?.applicationIconImage {
+            Image(nsImage: icon)
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+        } else {
+            Image(systemName: "macwindow")
+                .font(.system(size: 26))
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+private struct PermissionStepRow: View {
+    let number: Int
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text("\(number)")
+                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(width: 17, height: 17)
+                .background(.primary.opacity(0.08), in: Circle())
+            Text(text)
+                .font(.caption)
+                .foregroundStyle(.primary.opacity(0.9))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+private struct PrimaryActionButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Content(configuration: configuration)
+    }
+
+    private struct Content: View {
+        let configuration: Configuration
+        @State private var isHovered = false
+        @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        var body: some View {
+            configuration.label
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.accentColor)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(.white.opacity(isHovered && !configuration.isPressed ? 0.10 : 0))
+                        }
+                        .opacity(configuration.isPressed ? 0.85 : 1)
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(.white.opacity(0.16), lineWidth: 0.75)
+                }
+                .scaleEffect(!reduceMotion && configuration.isPressed ? 0.97 : 1)
+                .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
+                .animation(.easeOut(duration: 0.14), value: isHovered)
+                .opacity(isEnabled ? 1 : 0.45)
+                .onHover { isHovered = $0 }
         }
     }
 }

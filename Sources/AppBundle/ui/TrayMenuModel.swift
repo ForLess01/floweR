@@ -17,13 +17,13 @@ public final class TrayMenuModel: ObservableObject {
     @Published var menuBarSettings: MenuBarSettings = MenuBarSettings()
     @Published var popupSettings: PopupSettings = PopupSettings(Config())
     @Published var lastReloadConfigContainedWarnings: Bool = false
-    @Published var axPermissionStatus: AxPermissionStatus = .waitingWithPrompt
+    @Published var axPermissionStatus: AxPermissionStatus = .waiting
 }
 
 enum AxPermissionStatus: Equatable {
     case granted
     case waiting
-    case waitingWithPrompt
+    case settingsOpened
 }
 
 @MainActor func updateTrayText() {
