@@ -189,4 +189,6 @@ swift build -c release -Xswiftc -warnings-as-errors
 
 ## License
 
+floweR is based on [AeroSpace](https://github.com/nikitabobko/AeroSpace) by Nikita Bobko.
+
 Licensed under the [MIT License](LICENSE.txt).
