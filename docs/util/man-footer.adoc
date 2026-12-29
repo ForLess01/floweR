@@ -1,13 +1,11 @@
 == Resources
 
-*Project homepage:* https://github.com/rendo/floweR +
-*Guide:* https://flower-docs/guide +
+*Project homepage:* https://github.com/ForLess01/floweR +
+*Guide:* https://github.com/ForLess01/floweR/blob/main/docs/guide.adoc +
 
 == BUGS
 
-Bugs can be reported to https://github.com/rendo/floweR/discussions/categories/potential-bugs
-
-Maintainers will move verified bugs to https://github.com/rendo/floweR/issues
+Bugs can be reported to https://github.com/ForLess01/floweR/issues
 
 == License
 

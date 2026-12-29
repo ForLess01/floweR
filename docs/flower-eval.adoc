@@ -34,7 +34,7 @@ If not supplied, stdin is ignored.
 include::./util/conditional-arguments-header.adoc[]
 
 <flower-shell-expr>:: This argument is floweR's shell expression.
-See https://flower-docs/guide#shell for more info.
+See https://github.com/ForLess01/floweR/blob/main/docs/guide.adoc#shell for more info.
 
 // =========================================================== Examples
 include::util/conditional-examples-header.adoc[]

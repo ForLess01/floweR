@@ -1,23 +1,27 @@
 name: New Issue
-description: New Issue
+description: Report a bug or suggest a feature
 body:
   - type: markdown
     attributes:
       value: |
-        floweR project doesn't accept Issues directly. Please prefer GitHub Discussions. See: https://github.com/rendo/floweR/issues/947
-  - type: checkboxes
-    id: checkbox
-    attributes:
-      label: 'Sanity check'
-      options:
-        - label: |
-            I read https://github.com/rendo/floweR/issues/947
-          required: true
+        Please search for duplicates first. See [CONTRIBUTING.md](https://github.com/ForLess01/floweR/blob/main/CONTRIBUTING.md) for what to include.
   - type: textarea
     id: body
     attributes:
       label: Body
       value: |
-        YOUR ISSUE WILL BE IMMEDIATELY CLOSED BY BOT, DON'T OPEN NEW ISSUES DIRECTLY, USE DISCUSSIONS INSTEAD
+        Steps to reproduce:
+        1.
+        2.
+        3.
+
+        Expected result:
+        Actual result:
+
+        ### Additional info
+
+        ```shell
+        $ flower -v
+        ```
     validations:
       required: true

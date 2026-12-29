@@ -2,12 +2,12 @@
 # After that, you can edit ~/.flower.toml to your liking
 
 # Config version for compatibility and deprecations
-# See: https://flower-docs/guide#config-version
+# See: https://github.com/ForLess01/floweR/blob/main/docs/guide.adoc#config-version
 # Fallback value (if you omit the key): config-version = 1
 config-version = 2
 
 # You can use it to add commands that run after floweR startup.
-# Available commands : https://flower-docs/commands
+# Available commands : https://github.com/ForLess01/floweR/blob/main/docs/commands.adoc
 after-startup-command = []
 
 # Start floweR at login
@@ -17,11 +17,11 @@ start-at-login = false
 # After setting this to true, reload once manually to start the auto-reloading
 auto-reload-config = false
 
-# Normalizations. See: https://flower-docs/guide#normalization
+# Normalizations. See: https://github.com/ForLess01/floweR/blob/main/docs/guide.adoc#normalization
 enable-normalization-flatten-containers = true
 enable-normalization-opposite-orientation-for-nested-containers = true
 
-# See: https://flower-docs/guide#layouts
+# See: https://github.com/ForLess01/floweR/blob/main/docs/guide.adoc#layouts
 # The 'accordion-padding' specifies the size of accordion padding
 # You can set 0 to disable the padding feature
 accordion-padding = 30
@@ -36,26 +36,26 @@ default-root-container-orientation = 'auto'
 
 # Mouse follows focus when focused monitor changes
 # Drop it from your config, if you don't like this behavior
-# See https://flower-docs/guide#on-focus-changed-callbacks
-# See https://flower-docs/commands#move-mouse
+# See https://github.com/ForLess01/floweR/blob/main/docs/guide.adoc#on-focus-changed-callbacks
+# See https://github.com/ForLess01/floweR/blob/main/docs/commands.adoc#move-mouse
 # Fallback value (if you omit the key): on-focused-monitor-changed = []
 on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 
 # You can effectively turn off macOS "Hide application" (cmd-h) feature by toggling this flag
 # Useful if you don't use this macOS feature, but accidentally hit cmd-h or cmd-alt-h key
-# Also see: https://flower-docs/goodies#disable-hide-app
+# Also see: https://github.com/ForLess01/floweR/blob/main/docs/goodies.adoc#disable-hide-app
 automatically-unhide-macos-hidden-apps = false
 
 # Windows without a fullscreen button (settings panes, utilities) are floated by default.
 # Set to false to tile resizable windows without a fullscreen button, while keeping fixed-size windows,
 # modal dialogs, and real dialogs (file pickers, alerts) floating.
-# Also see: https://flower-docs/guide#dialog-heuristics
+# Also see: https://github.com/ForLess01/floweR/blob/main/docs/guide.adoc#dialog-heuristics
 float-windows-without-fullscreen-button = true
 
 # New windows never open on a workspace where some tile would get too small to read.
 # They share a bigger tile or open on another workspace with room.
 # Set to false to always tile them where they open.
-# Also see: https://flower-docs/guide#crowded-workspaces
+# Also see: https://github.com/ForLess01/floweR/blob/main/docs/guide.adoc#crowded-workspaces
 avoid-crowded-workspaces = true
 
 # Show a short notice with the workspace name and its app icons when you switch workspaces
@@ -86,14 +86,14 @@ persistent-workspaces = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B",
                          "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]
 
 # A callback that runs every time binding mode changes
-# See: https://flower-docs/guide#binding-modes
-# See: https://flower-docs/commands#mode
+# See: https://github.com/ForLess01/floweR/blob/main/docs/guide.adoc#binding-modes
+# See: https://github.com/ForLess01/floweR/blob/main/docs/commands.adoc#mode
 on-mode-changed = ""
 
 focus-follows-mouse.enabled = false
 
 # Possible values: (qwerty|dvorak|colemak)
-# See https://flower-docs/guide#key-mapping
+# See https://github.com/ForLess01/floweR/blob/main/docs/guide.adoc#key-mapping
 key-mapping.preset = 'qwerty'
 
 # Gaps between windows (inner-*) and between monitor edges (outer-*).
@@ -103,7 +103,7 @@ key-mapping.preset = 'qwerty'
 #                 In this example, 24 is a default value when there is no match.
 #                 Monitor pattern is the same as for 'workspace-to-monitor-force-assignment'.
 #                 See:
-#                 https://flower-docs/guide#assign-workspaces-to-monitors
+#                 https://github.com/ForLess01/floweR/blob/main/docs/guide.adoc#assign-workspaces-to-monitors
 gaps.inner.horizontal = 0
 gaps.inner.vertical =   0
 gaps.outer.left =       0
@@ -112,7 +112,7 @@ gaps.outer.top =        0
 gaps.outer.right =      0
 
 # 'main' binding mode declaration
-# See: https://flower-docs/guide#binding-modes
+# See: https://github.com/ForLess01/floweR/blob/main/docs/guide.adoc#binding-modes
 # 'main' binding mode must be always presented
 # Fallback value (if you omit the key): mode.main.binding = {}
 [mode.main.binding]
@@ -132,35 +132,35 @@ gaps.outer.right =      0
 
     # All possible modifiers: cmd, alt, ctrl, shift
 
-    # All possible commands: https://flower-docs/commands
+    # All possible commands: https://github.com/ForLess01/floweR/blob/main/docs/commands.adoc
 
-    # See: https://flower-docs/commands#exec-and-forget
+    # See: https://github.com/ForLess01/floweR/blob/main/docs/commands.adoc#exec-and-forget
     # You can uncomment the following lines to open up terminal with alt + enter shortcut
     # (like in i3)
     # alt-enter = '''exec-and-forget osascript -e \
     # 'tell application "Terminal" to tell (do script) to activate' '''
 
-    # See: https://flower-docs/commands#layout
+    # See: https://github.com/ForLess01/floweR/blob/main/docs/commands.adoc#layout
     alt-slash = 'layout tiles horizontal vertical'
     alt-comma = 'layout accordion horizontal vertical'
 
-    # See: https://flower-docs/commands#focus
+    # See: https://github.com/ForLess01/floweR/blob/main/docs/commands.adoc#focus
     alt-h = 'focus left'
     alt-j = 'focus down'
     alt-k = 'focus up'
     alt-l = 'focus right'
 
-    # See: https://flower-docs/commands#move
+    # See: https://github.com/ForLess01/floweR/blob/main/docs/commands.adoc#move
     alt-shift-h = 'move left'
     alt-shift-j = 'move down'
     alt-shift-k = 'move up'
     alt-shift-l = 'move right'
 
-    # See: https://flower-docs/commands#resize
+    # See: https://github.com/ForLess01/floweR/blob/main/docs/commands.adoc#resize
     alt-minus = 'resize smart -50'
     alt-equal = 'resize smart +50'
 
-    # See: https://flower-docs/commands#workspace
+    # See: https://github.com/ForLess01/floweR/blob/main/docs/commands.adoc#workspace
     alt-1 = 'workspace 1'
     alt-2 = 'workspace 2'
     alt-3 = 'workspace 3'
@@ -193,7 +193,7 @@ gaps.outer.right =      0
     alt-y = 'workspace Y'
     alt-z = 'workspace Z'
 
-    # See: https://flower-docs/commands#move-node-to-workspace
+    # See: https://github.com/ForLess01/floweR/blob/main/docs/commands.adoc#move-node-to-workspace
     alt-shift-1 = 'move-node-to-workspace 1'
     alt-shift-2 = 'move-node-to-workspace 2'
     alt-shift-3 = 'move-node-to-workspace 3'
@@ -226,23 +226,23 @@ gaps.outer.right =      0
     alt-shift-y = 'move-node-to-workspace Y'
     alt-shift-z = 'move-node-to-workspace Z'
 
-    # See: https://flower-docs/commands#workspace-back-and-forth
+    # See: https://github.com/ForLess01/floweR/blob/main/docs/commands.adoc#workspace-back-and-forth
     alt-tab = 'workspace-back-and-forth'
-    # See: https://flower-docs/commands#move-workspace-to-monitor
+    # See: https://github.com/ForLess01/floweR/blob/main/docs/commands.adoc#move-workspace-to-monitor
     alt-shift-tab = 'move-workspace-to-monitor --wrap-around next'
 
-    # See: https://flower-docs/commands#mode
+    # See: https://github.com/ForLess01/floweR/blob/main/docs/commands.adoc#mode
     alt-shift-semicolon = 'mode service'
 
 # 'service' binding mode declaration.
-# See: https://flower-docs/guide#binding-modes
+# See: https://github.com/ForLess01/floweR/blob/main/docs/guide.adoc#binding-modes
 [mode.service.binding]
     esc = ['reload-config', 'mode main']
     r = ['flatten-workspace-tree', 'mode main'] # reset layout
     f = ['layout floating tiling', 'mode main'] # Toggle between floating and tiling layout
     backspace = ['close-all-windows-but-current', 'mode main']
 
-    # sticky is not yet supported https://github.com/rendo/floweR/issues/2
+    # sticky is not yet supported
     #s = ['layout sticky tiling', 'mode main']
 
     alt-shift-h = ['join-with left', 'mode main']

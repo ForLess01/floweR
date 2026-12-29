@@ -71,9 +71,16 @@ Adjust layout, gaps, notices, Dock summoning, and permissions through a native m
 
 ## Quick Start
 
-### 1. Build & Install Locally
+### 1. Install
 
-Requires **macOS 14+** and **Xcode / Swift 6.2**.
+```bash
+brew install --cask forless01/tap/flower
+```
+
+> [!NOTE]
+> `floweR` is not notarized by Apple. The cask removes the quarantine attribute, so review the source and the release before you install it.
+
+**Or build it locally.** Requires **macOS 14+** and **Xcode / Swift 6.2**.
 
 ```bash
 git clone https://github.com/ForLess01/floweR.git

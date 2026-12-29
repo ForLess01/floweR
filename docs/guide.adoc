@@ -17,22 +17,16 @@ https://brew.sh/[Homebrew] is a package manager for macOS
 
 [source,bash]
 ----
-brew install --cask rendo/tap/flower
+brew install --cask forless01/tap/flower
 ----
 
 *(Optional)* You might need to configure your shell to enable completion provided by homebrew packages: https://docs.brew.sh/Shell-Completion
 floweR provides bash, fish and zsh completions.
 
-You can also install specific previous https://github.com/rendo/homebrew-tap/tree/main/Casks[pinned homebrew Casks versions]:
-[source,bash]
-----
-brew install --cask rendo/tap/flower@0.12.0
-----
-
 [#manual-installation]
 === Manual installation
 
-. Download the latest available zip from https://github.com/rendo/floweR/releases[releases page]
+. Download the latest available zip from https://github.com/ForLess01/floweR/releases[releases page]
 . Unpack zip
 . Put unpacked `floweR-v$VERSION/floweR.app` to `/Applications`
 . Put unpacked `floweR-v$VERSION/bin/flower` anywhere to `$PATH`
@@ -623,10 +617,10 @@ defaults write com.apple.dock expose-group-apps -bool true && killall Dock
 There is an observation that macOS works better and more stable if you disable `Displays have separate Spaces`. (It's enabled by default)
 People report all sorts of weird issues related to focus and performance when this setting is enabled:
 
-* Wrong window may receive focus in multi-monitor setup: https://github.com/rendo/floweR/issues/101[#101] (Bug in Apple API)
-* Wrong borderless Alacritty window may receive focus in *single monitor* setup: https://github.com/rendo/floweR/issues/247[#247] (Bug in Apple API)
-* Performance issues: https://github.com/rendo/floweR/issues/333[#333]
-* macOS randomly switches focus back: https://github.com/rendo/floweR/issues/289[#289]
+* Wrong window may receive focus in multi-monitor setup (Bug in Apple API)
+* Wrong borderless Alacritty window may receive focus in *single monitor* setup (Bug in Apple API)
+* Performance issues
+* macOS randomly switches focus back
 
 When `Displays have separate Spaces` is enabled,
 moving windows between monitors causes windows to move between different Spaces which is not correctly handled by the public APIs floweR uses,

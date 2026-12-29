@@ -9,13 +9,11 @@ The main and the most important rule: **read the room!**
 
 ## Submiting bugs and feature ideas
 
-Submit bugs to https://github.com/rendo/floweR/discussions/categories/potential-bugs
-
-Submit feature ideas to https://github.com/rendo/floweR/discussions/categories/feature-ideas
+Submit bugs and feature ideas to https://github.com/ForLess01/floweR/issues
 
 Rules:
-* Search for duplicates (in GitHub Issues and Discussions) before creating a new discussion
-* Upvote for issues/discussions that you find useful
+* Search for duplicates before creating a new issue
+* Upvote for issues that you find useful
 
 **Consider including in bug reports**
 
@@ -56,9 +54,4 @@ Do you like the project? Does floweR finally fix your problems with windows mana
 
 ## Share your workflow and tips
 
-Submit your tips to [the Goodies page](https://flower-docs/goodies). The source code of the page can be found in `./docs` directory
-
-## Support the project financially
-
-Supporting the project financially counts as a contribution (even if it's just a $1/month).
-You can sponsor the project on GitHub Sponsors page: https://github.com/sponsors/rendo
+Submit your tips to [the Goodies page](https://github.com/ForLess01/floweR/blob/main/docs/goodies.adoc). The source code of the page can be found in `./docs` directory
