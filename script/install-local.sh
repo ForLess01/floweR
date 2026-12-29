@@ -72,7 +72,9 @@ if [ -d "$app" ]; then
     if running; then osascript -e "tell application id \"$app_id\" to quit" || true; fi
     for _ in $(seq 20); do running || break; sleep 0.5; done
     if running; then echo "floweR didn't quit. Nothing was replaced" >&2; exit 1; fi
-    mv "$app" "$backup/floweR.app.previous" # With .app at the end macOS could open it instead of the installed one
+    # In a zip, because macOS could open an unpacked copy instead of the installed one
+    ditto -c -k --keepParent "$app" "$backup/floweR.zip"
+    rm -rf "$app"
     echo "Previous version saved in $backup"
 fi
 ditto "$out/floweR.app" "$app"

@@ -112,18 +112,25 @@ final class UpdateInstallerTest {
         assertEquals(version(of: app), "1.1.0")
         #expect(isSigned(app, "identifier \"\(Self.appId)\""))
         #expect(isSigned(cli, "identifier \"\(Self.appId).cli\""))
-        assertEquals(try FileManager.default.contentsOfDirectory(atPath: previous.path), ["floweR.app.previous"])
-        assertEquals(version(of: previous.appending(path: "floweR.app.previous")), "1.0.0")
+        try expectPreviousVersion("1.0.0")
         assertEquals(try String(contentsOf: otherCli, encoding: .utf8), "another tool")
         try expectNoLeftovers()
     }
 
-    @Test func hidesThePreviousVersionThatOldUpdatersLeft() throws {
+    private func expectPreviousVersion(_ expected: String) throws {
+        assertEquals(try FileManager.default.contentsOfDirectory(atPath: previous.path), ["floweR.zip"])
+        let unpacked = dir.appending(path: "unpacked")
+        try run("/usr/bin/ditto", "-x", "-k", previous.appending(path: "floweR.zip").path, unpacked.path)
+        assertEquals(version(of: unpacked.appending(path: "floweR.app")), expected)
+        #expect(isSigned(unpacked.appending(path: "floweR.app"), "identifier \"\(Self.appId)\""))
+    }
+
+    @Test func packsThePreviousVersionThatOldUpdatersLeft() async throws {
         try makeApp(previous.appending(path: "floweR.app"), version: "0.9.0")
         let installer = installer(zip: dir)
-        installer.hidePreviousVersion()
-        installer.hidePreviousVersion()
-        assertEquals(try FileManager.default.contentsOfDirectory(atPath: previous.path), ["floweR.app.previous"])
+        await installer.packPreviousVersion()
+        await installer.packPreviousVersion()
+        try expectPreviousVersion("0.9.0")
     }
 
     @Test func aLockedCliDoesntStopTheUpdateOrLeaveFiles() async throws {

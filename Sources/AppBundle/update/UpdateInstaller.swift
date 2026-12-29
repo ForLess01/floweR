@@ -19,9 +19,8 @@ struct UpdateInstaller: Sendable {
         URL(filePath: "/opt/homebrew/bin/flower"),
         URL(filePath: "/usr/local/bin/flower"),
     ]
-    /// macOS can open any copy that ends with .app instead of the installed one, because they have the same bundle id
-    private static let previousAppName = "floweR.app.previous"
-    /// Keeps the version before the last update
+    /// Keeps the version before the last update in a zip.
+    /// macOS could open an unpacked copy instead of the installed app, whatever its name, because they have the same bundle id.
     var previousVersionDir: URL = FileManager.default.homeDirectoryForCurrentUser
         .appending(path: "Library/Application Support/floweR/Backups/before-update")
     var appRequirement = "identifier \"\(stableFlowerAppId)\" and \(certificate)"
@@ -87,9 +86,13 @@ struct UpdateInstaller: Sendable {
     }
 
     /// Version 1.0.7 kept the previous version as an app that macOS could open
-    func hidePreviousVersion() {
+    @concurrent
+    func packPreviousVersion() async {
         let app = previousVersionDir.appending(path: "floweR.app")
-        try? FileManager.default.moveItem(at: app, to: previousVersionDir.appending(path: Self.previousAppName))
+        guard FileManager.default.fileExists(atPath: app.path),
+              (try? run("/usr/bin/ditto", "-c", "-k", "--keepParent", app.path, previousVersionDir.appending(path: "floweR.zip").path)) != nil
+        else { return }
+        try? FileManager.default.removeItem(at: app)
     }
 
     /// The real files behind the candidates. Other tools are called `flower` too, so skip what isn't ours.
@@ -119,7 +122,8 @@ struct UpdateInstaller: Sendable {
                 if mv "$stage/new.app" "$app"; then
                     while [ $# -ge 2 ]; do mv -f "$1" "$2" || rm -f "$1"; shift 2; done
                     rm -rf "$previous"
-                    mkdir -p "$previous" && mv "$stage/old.app" "$previous/\(Self.previousAppName)"
+                    mkdir -p "$previous" && mv "$stage/old.app" "$stage/floweR.app" &&
+                        /usr/bin/ditto -c -k --keepParent "$stage/floweR.app" "$previous/floweR.zip"
                 else
                     mv "$stage/old.app" "$app"
                 fi

@@ -23,8 +23,8 @@ import Foundation
 
         startUnixSocketServer()
         GlobalObserver.initObserver()
-        if !isDebug { UpdateInstaller().hidePreviousVersion() }
         AppUpdater.shared.start()
+        if !isDebug { Task.startUnstructured { await UpdateInstaller().packPreviousVersion() } }
         Workspace.garbageCollectUnusedWorkspaces() // init workspaces
         for monitor in Monitor.all {
             _ = monitor.getWorkspacesContainerOrCreate().children.filterIsInstance(of: Workspace.self)
