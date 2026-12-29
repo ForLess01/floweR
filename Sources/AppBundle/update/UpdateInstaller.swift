@@ -19,6 +19,8 @@ struct UpdateInstaller: Sendable {
         URL(filePath: "/opt/homebrew/bin/flower"),
         URL(filePath: "/usr/local/bin/flower"),
     ]
+    /// macOS can open any copy that ends with .app instead of the installed one, because they have the same bundle id
+    private static let previousAppName = "floweR.app.previous"
     /// Keeps the version before the last update
     var previousVersionDir: URL = FileManager.default.homeDirectoryForCurrentUser
         .appending(path: "Library/Application Support/floweR/Backups/before-update")
@@ -84,6 +86,12 @@ struct UpdateInstaller: Sendable {
         }
     }
 
+    /// Version 1.0.7 kept the previous version as an app that macOS could open
+    func hidePreviousVersion() {
+        let app = previousVersionDir.appending(path: "floweR.app")
+        try? FileManager.default.moveItem(at: app, to: previousVersionDir.appending(path: Self.previousAppName))
+    }
+
     /// The real files behind the candidates. Other tools are called `flower` too, so skip what isn't ours.
     func installedClis() -> [URL] {
         cliCandidates.map { $0.resolvingSymlinksInPath() }.toOrderedSet().filter { cli in
@@ -111,7 +119,7 @@ struct UpdateInstaller: Sendable {
                 if mv "$stage/new.app" "$app"; then
                     while [ $# -ge 2 ]; do mv -f "$1" "$2" || rm -f "$1"; shift 2; done
                     rm -rf "$previous"
-                    mkdir -p "$previous" && mv "$stage/old.app" "$previous/floweR.app"
+                    mkdir -p "$previous" && mv "$stage/old.app" "$previous/\(Self.previousAppName)"
                 else
                     mv "$stage/old.app" "$app"
                 fi

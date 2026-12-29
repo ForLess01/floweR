@@ -23,6 +23,7 @@ import Foundation
 
         startUnixSocketServer()
         GlobalObserver.initObserver()
+        if !isDebug { UpdateInstaller().hidePreviousVersion() }
         AppUpdater.shared.start()
         Workspace.garbageCollectUnusedWorkspaces() // init workspaces
         for monitor in Monitor.all {
