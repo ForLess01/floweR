@@ -27,9 +27,13 @@ cd ./xcode
         -configuration "$xcode_configuration" \
         -derivedDataPath .xcode-build \
         MARKETING_VERSION="$build_version" \
-        FLOWER_CODE_SIGN_IDENTITY="$codesign_identity" \
+        FLOWER_CODE_SIGN_IDENTITY=- \
         FLOWER_BUILD_INFO_LDFLAGS="-sectcreate __TEXT __flower_build $build_info_file" \
         MACOSX_DEPLOYMENT_TARGET="${MACOS_MIN_DEPLOYMENT_TARGET}.0"
 cd -
 
 cp -r "xcode/.xcode-build/Build/Products/$xcode_configuration/floweR.app" .release
+
+# Xcode refuses self-signed certificates that the system doesn't trust, but codesign accepts them. Sign from the inside out
+codesign -f -s "$codesign_identity" .release/floweR.app/Contents/Frameworks/*.dylib
+codesign -f -s "$codesign_identity" --entitlements resources/floweR.entitlements .release/floweR.app

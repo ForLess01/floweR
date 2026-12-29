@@ -33,4 +33,5 @@ cp -r "$cli_bin_path/flower" .release/flower
         install_name_tool -delete_rpath "$rpath" .release/flower
     done
 
-codesign -s "$codesign_identity" .release/flower
+# The updater recognizes the CLI by this identifier
+codesign -s "$codesign_identity" --identifier dev.rendo.flower.cli .release/flower

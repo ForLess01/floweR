@@ -24,10 +24,21 @@ jobs:
       - run: HOMEBREW_DISABLE_LOAD_FORMULA=1 brew update # Needed for swiftly :(
       - run: brew install swiftly
       - run: swiftly init --skip-install --assume-yes --verbose && swiftly install
-      # "-" means ad-hoc signature. There is no flower-codesign-certificate on GH Actions
-      - run: ./build-release.sh --build-version "${GITHUB_REF_NAME#v}" --codesign-identity -
+      - name: Import the signing certificate
+        env:
+          CERTIFICATE_P12_BASE64: ${{ secrets.FLOWER_CERTIFICATE_P12_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.FLOWER_CERTIFICATE_PASSWORD }}
+        run: ./script/import-release-certificate.sh
+      - run: ./build-release.sh --build-version "${GITHUB_REF_NAME#v}" --codesign-identity flower-codesign-certificate
       - run: cat ./.release/build-cli.log ./.release/build-app.log
         if: ${{ always() }}
+      # The updater refuses anything else
+      - name: Check the signature
+        run: |
+          certificate="$(sed -n 's/.*certificate leaf = H\\"\([0-9a-f]*\)\\".*/\1/p' Sources/AppBundle/update/UpdateInstaller.swift)"
+          test "${#certificate}" = 40
+          codesign --verify --deep --strict -R="identifier \"dev.rendo.flower\" and certificate leaf = H\"$certificate\"" .release/floweR.app
+          codesign --verify --strict -R="identifier \"dev.rendo.flower.cli\" and certificate leaf = H\"$certificate\"" .release/flower
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}

@@ -39,6 +39,13 @@ If you only plan to build the debug version of floweR, you can run it from the t
 To build and install floweR on your own Mac, run `script/install-local.sh <version> --install`.
 It signs every version with the same certificate from your keychain, so macOS keeps the Accessibility permission.
 
+### Releases
+
+Push a `vX.Y.Z` tag to publish a release (`.github/workflows/release.yml`).
+Releases are signed with the certificate in the `FLOWER_CERTIFICATE_P12_BASE64` and `FLOWER_CERTIFICATE_PASSWORD` repository secrets.
+Installed copies only accept updates signed with that exact certificate (see `UpdateInstaller.swift`), so keep a backup of it.
+With another certificate everybody has to install the next version by hand.
+
 ## 3. Entry point scripts
 
 **Debug build**
