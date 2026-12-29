@@ -31,7 +31,8 @@ targets:
     platform: macOS
     sources:
       - "../Sources/FlowerApp"
-      - "../resources"
+      - path: "../resources"
+        excludes: ["*.svg"] # Used only by the README
       - "../docs/config-examples/default-config.toml"
     dependencies:
       - package: FlowerPackage

@@ -7,98 +7,98 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		238EF26CAAADD1FE11312D7C /* default-config.toml in Resources */ = {isa = PBXBuildFile; fileRef = 8FE45A887100EB70912B07F0 /* default-config.toml */; };
-		852F88894A3B9FC385563665 /* AppBundle in Frameworks */ = {isa = PBXBuildFile; productRef = 018E55979F61DA6DA6DCB442 /* AppBundle */; };
-		883A44C8295FECF49F94269D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 84C35D8E25B61D4D1ADB1851 /* Assets.xcassets */; };
-		C40E0D9C06086C58955237D9 /* FlowerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18C104E927E079E60C91AE3E /* FlowerApp.swift */; };
+		447F5709748B87B8C9A266F5 /* default-config.toml in Resources */ = {isa = PBXBuildFile; fileRef = 7EFD0A0448F550B7B7C8CD4C /* default-config.toml */; };
+		6E29AFA78D1DFE41B0832C5A /* AppBundle in Frameworks */ = {isa = PBXBuildFile; productRef = 52A5E7A5E4809B47A2590478 /* AppBundle */; };
+		6E4F7635E04911C4B7368660 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1CABE66DB809E677C275695B /* Assets.xcassets */; };
+		7C611199B6F0D8A5553AD255 /* FlowerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA7147D87F411576613FD644 /* FlowerApp.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		09685297933511208058F7CF /* floweR.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = floweR.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		18C104E927E079E60C91AE3E /* FlowerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowerApp.swift; sourceTree = "<group>"; };
-		226D545E20A3CF547088F832 /* flower-package-symlink */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "flower-package-symlink"; path = "flower-package-symlink"; sourceTree = SOURCE_ROOT; };
-		84C35D8E25B61D4D1ADB1851 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		8FE45A887100EB70912B07F0 /* default-config.toml */ = {isa = PBXFileReference; path = "default-config.toml"; sourceTree = "<group>"; };
-		CF85755BFF66B59A84F98262 /* floweR.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = floweR.entitlements; sourceTree = "<group>"; };
+		1CABE66DB809E677C275695B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		2A710EAA40F75DF1EFA63593 /* floweR.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = floweR.entitlements; sourceTree = "<group>"; };
+		46B5B730AFD91B9B073805D5 /* floweR.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = floweR.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7EFD0A0448F550B7B7C8CD4C /* default-config.toml */ = {isa = PBXFileReference; path = "default-config.toml"; sourceTree = "<group>"; };
+		B3423FBB6ED34192655486F2 /* flower-package-symlink */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "flower-package-symlink"; path = "flower-package-symlink"; sourceTree = SOURCE_ROOT; };
+		CA7147D87F411576613FD644 /* FlowerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowerApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		2AFAB0BC1A2742132D7CB950 /* Frameworks */ = {
+		7FB70F5675C00675BBF90C50 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				852F88894A3B9FC385563665 /* AppBundle in Frameworks */,
+				6E29AFA78D1DFE41B0832C5A /* AppBundle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		0E0109AE5F7881520B0D2384 /* config-examples */ = {
+		14026D49705B6804E8338BDF = {
 			isa = PBXGroup;
 			children = (
-				8FE45A887100EB70912B07F0 /* default-config.toml */,
+				B910618AE6B1FD0906F57713 /* config-examples */,
+				50C93FE156FC01E0EF306370 /* FlowerApp */,
+				94FA601435F2035C1BFF3D69 /* Packages */,
+				398F26D204E8C796B7534077 /* resources */,
+				5E98D5E0E5CA2ED937F6CFC6 /* Products */,
 			);
-			name = "config-examples";
-			path = "../docs/config-examples";
 			sourceTree = "<group>";
 		};
-		21E15F84087042E63C0150AB /* resources */ = {
+		398F26D204E8C796B7534077 /* resources */ = {
 			isa = PBXGroup;
 			children = (
-				CF85755BFF66B59A84F98262 /* floweR.entitlements */,
-				84C35D8E25B61D4D1ADB1851 /* Assets.xcassets */,
+				1CABE66DB809E677C275695B /* Assets.xcassets */,
+				2A710EAA40F75DF1EFA63593 /* floweR.entitlements */,
 			);
 			name = resources;
 			path = ../resources;
 			sourceTree = "<group>";
 		};
-		393942C56466FDBBE35F9EC0 = {
+		50C93FE156FC01E0EF306370 /* FlowerApp */ = {
 			isa = PBXGroup;
 			children = (
-				6F6BCFA26BF3E35072EF2C77 /* FlowerApp */,
-				0E0109AE5F7881520B0D2384 /* config-examples */,
-				3A1FF786C84025133F96138D /* Packages */,
-				21E15F84087042E63C0150AB /* resources */,
-				62BEA6F49E6648E2EE3C208F /* Products */,
-			);
-			sourceTree = "<group>";
-		};
-		3A1FF786C84025133F96138D /* Packages */ = {
-			isa = PBXGroup;
-			children = (
-				226D545E20A3CF547088F832 /* flower-package-symlink */,
-			);
-			name = Packages;
-			sourceTree = "<group>";
-		};
-		62BEA6F49E6648E2EE3C208F /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				09685297933511208058F7CF /* floweR.app */,
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		6F6BCFA26BF3E35072EF2C77 /* FlowerApp */ = {
-			isa = PBXGroup;
-			children = (
-				18C104E927E079E60C91AE3E /* FlowerApp.swift */,
+				CA7147D87F411576613FD644 /* FlowerApp.swift */,
 			);
 			name = FlowerApp;
 			path = ../Sources/FlowerApp;
 			sourceTree = "<group>";
 		};
+		5E98D5E0E5CA2ED937F6CFC6 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				46B5B730AFD91B9B073805D5 /* floweR.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		94FA601435F2035C1BFF3D69 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				B3423FBB6ED34192655486F2 /* flower-package-symlink */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		B910618AE6B1FD0906F57713 /* config-examples */ = {
+			isa = PBXGroup;
+			children = (
+				7EFD0A0448F550B7B7C8CD4C /* default-config.toml */,
+			);
+			name = "config-examples";
+			path = "../docs/config-examples";
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		B00BE37A79171B0EE995EB83 /* floweR */ = {
+		7F475852057836A8D0AA7B60 /* floweR */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 1C34EA41A1F045E016D1944D /* Build configuration list for PBXNativeTarget "floweR" */;
+			buildConfigurationList = 9CC04D48C262CD189B97BFA3 /* Build configuration list for PBXNativeTarget "floweR" */;
 			buildPhases = (
-				D7A18303C03F2CB26F7BB54B /* Sources */,
-				BA5F2F9022B8385637D263E4 /* Resources */,
-				2AFAB0BC1A2742132D7CB950 /* Frameworks */,
+				C79006B2CBDCAD00EAA4DF77 /* Sources */,
+				2053E6436DA2E8B416704A40 /* Resources */,
+				7FB70F5675C00675BBF90C50 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -106,16 +106,16 @@
 			);
 			name = floweR;
 			packageProductDependencies = (
-				018E55979F61DA6DA6DCB442 /* AppBundle */,
+				52A5E7A5E4809B47A2590478 /* AppBundle */,
 			);
 			productName = floweR;
-			productReference = 09685297933511208058F7CF /* floweR.app */;
+			productReference = 46B5B730AFD91B9B073805D5 /* floweR.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		0B585B3093DA0FC12E7983E2 /* Project object */ = {
+		14CF52CF3ABAB6BAA472C22C /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
@@ -123,141 +123,75 @@
 				TargetAttributes = {
 				};
 			};
-			buildConfigurationList = D6982B0C3E92C5AF28BCD315 /* Build configuration list for PBXProject "floweR" */;
+			buildConfigurationList = D9C96815989B1D8DB895C3A8 /* Build configuration list for PBXProject "floweR" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
 				en,
 			);
-			mainGroup = 393942C56466FDBBE35F9EC0;
+			mainGroup = 14026D49705B6804E8338BDF;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				767692AAC6F214E25E5903A7 /* XCLocalSwiftPackageReference "flower-package-symlink" */,
+				2633F4A9C362E1486A9E1802 /* XCLocalSwiftPackageReference "flower-package-symlink" */,
 			);
 			preferredProjectObjectVersion = 77;
-			productRefGroup = 62BEA6F49E6648E2EE3C208F /* Products */;
+			productRefGroup = 5E98D5E0E5CA2ED937F6CFC6 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				B00BE37A79171B0EE995EB83 /* floweR */,
+				7F475852057836A8D0AA7B60 /* floweR */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		BA5F2F9022B8385637D263E4 /* Resources */ = {
+		2053E6436DA2E8B416704A40 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				883A44C8295FECF49F94269D /* Assets.xcassets in Resources */,
-				238EF26CAAADD1FE11312D7C /* default-config.toml in Resources */,
+				6E4F7635E04911C4B7368660 /* Assets.xcassets in Resources */,
+				447F5709748B87B8C9A266F5 /* default-config.toml in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		D7A18303C03F2CB26F7BB54B /* Sources */ = {
+		C79006B2CBDCAD00EAA4DF77 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C40E0D9C06086C58955237D9 /* FlowerApp.swift in Sources */,
+				7C611199B6F0D8A5553AD255 /* FlowerApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
-		175127AAF914899705FABF12 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				FLOWER_CODE_SIGN_IDENTITY = "flower-codesign-certificate";
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
-				CLANG_CXX_LIBRARY = "libc++";
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_COMMA = YES;
-				CLANG_WARN_CONSTANT_CONVERSION = YES;
-				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
-				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CLANG_WARN_EMPTY_BODY = YES;
-				CLANG_WARN_ENUM_CONVERSION = YES;
-				CLANG_WARN_INFINITE_RECURSION = YES;
-				CLANG_WARN_INT_CONVERSION = YES;
-				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
-				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
-				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
-				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
-				CLANG_WARN_STRICT_PROTOTYPES = YES;
-				CLANG_WARN_SUSPICIOUS_MOVE = YES;
-				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CODE_SIGN_IDENTITY = "$(FLOWER_CODE_SIGN_IDENTITY)";
-				COPY_PHASE_STRIP = NO;
-				DEBUG_INFORMATION_FORMAT = dwarf;
-				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_TESTABILITY = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu11;
-				GCC_DYNAMIC_NO_PIC = NO;
-				GCC_NO_COMMON_BLOCKS = YES;
-				GCC_OPTIMIZATION_LEVEL = 0;
-				GCC_PREPROCESSOR_DEFINITIONS = (
-					"$(inherited)",
-					"DEBUG=1",
-				);
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				GCC_WARN_UNUSED_VARIABLE = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_LSUIElement = YES;
-				MARKETING_VERSION = "0.0.0-SNAPSHOT";
-				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
-				MTL_FAST_MATH = YES;
-				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = macosx;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
-				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SWIFT_VERSION = 6;
-				TOOLCHAINS = org.swift.643202611191a;
-			};
-			name = Debug;
-		};
-		31B702864571F51814E4F12C /* Debug */ = {
+		049405067DA69D0C9B5D6338 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = ../resources/floweR.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "floweR-Debug";
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = floweR;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = dev.rendo.flower.debug;
-				PRODUCT_NAME = "floweR-Debug";
+				OTHER_LDFLAGS = "$(inherited) $(FLOWER_BUILD_INFO_LDFLAGS)";
+				PRODUCT_BUNDLE_IDENTIFIER = dev.rendo.flower;
+				PRODUCT_NAME = floweR;
 				SDKROOT = macosx;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 			};
-			name = Debug;
+			name = Release;
 		};
-		A991F90908318BCD1655E904 /* Release */ = {
+		2DBF99BD73861453EC921EFD /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				FLOWER_CODE_SIGN_IDENTITY = "flower-codesign-certificate";
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -293,6 +227,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				FLOWER_CODE_SIGN_IDENTITY = "flower-codesign-certificate";
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -315,43 +250,108 @@
 			};
 			name = Release;
 		};
-		D1D1A9E07F0AB40E14CAC0F6 /* Release */ = {
+		7E92592873204C1E30DE8F22 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "$(FLOWER_CODE_SIGN_IDENTITY)";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				FLOWER_CODE_SIGN_IDENTITY = "flower-codesign-certificate";
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSUIElement = YES;
+				MARKETING_VERSION = "0.0.0-SNAPSHOT";
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6;
+				TOOLCHAINS = org.swift.643202611191a;
+			};
+			name = Debug;
+		};
+		97CEA44CE67454055B791B47 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = ../resources/floweR.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = floweR;
+				INFOPLIST_KEY_CFBundleDisplayName = "floweR-Debug";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				OTHER_LDFLAGS = "$(inherited) $(FLOWER_BUILD_INFO_LDFLAGS)";
-				PRODUCT_BUNDLE_IDENTIFIER = dev.rendo.flower;
-				PRODUCT_NAME = floweR;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.rendo.flower.debug;
+				PRODUCT_NAME = "floweR-Debug";
 				SDKROOT = macosx;
-				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 			};
-			name = Release;
+			name = Debug;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		1C34EA41A1F045E016D1944D /* Build configuration list for PBXNativeTarget "floweR" */ = {
+		9CC04D48C262CD189B97BFA3 /* Build configuration list for PBXNativeTarget "floweR" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				31B702864571F51814E4F12C /* Debug */,
-				D1D1A9E07F0AB40E14CAC0F6 /* Release */,
+				97CEA44CE67454055B791B47 /* Debug */,
+				049405067DA69D0C9B5D6338 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		D6982B0C3E92C5AF28BCD315 /* Build configuration list for PBXProject "floweR" */ = {
+		D9C96815989B1D8DB895C3A8 /* Build configuration list for PBXProject "floweR" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				175127AAF914899705FABF12 /* Debug */,
-				A991F90908318BCD1655E904 /* Release */,
+				7E92592873204C1E30DE8F22 /* Debug */,
+				2DBF99BD73861453EC921EFD /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -359,18 +359,18 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		767692AAC6F214E25E5903A7 /* XCLocalSwiftPackageReference "flower-package-symlink" */ = {
+		2633F4A9C362E1486A9E1802 /* XCLocalSwiftPackageReference "flower-package-symlink" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = "flower-package-symlink";
 		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		018E55979F61DA6DA6DCB442 /* AppBundle */ = {
+		52A5E7A5E4809B47A2590478 /* AppBundle */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = AppBundle;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
-	rootObject = 0B585B3093DA0FC12E7983E2 /* Project object */;
+	rootObject = 14CF52CF3ABAB6BAA472C22C /* Project object */;
 }
