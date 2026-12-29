@@ -30,9 +30,9 @@ enum ConfigOptionValue: Equatable {
 private func tomlQuoted(_ value: String) -> String {
     if !value.contains("'") && !value.contains("\n") { return "'\(value)'" }
     let escaped = value
-        .replacingOccurrences(of: "\\", with: "\\\\")
-        .replacingOccurrences(of: "\"", with: "\\\"")
-        .replacingOccurrences(of: "\n", with: "\\n")
+        .replacing("\\", with: "\\\\")
+        .replacing("\"", with: "\\\"")
+        .replacing("\n", with: "\\n")
     return "\"\(escaped)\""
 }
 

@@ -306,13 +306,12 @@ final class ScratchpadManager {
         previousRect: Rect?,
     ) {
         let screen = workspace.workspaceMonitorInfo.visibleRect
-        let shouldResizeToPeek: Bool
-        if !cameFromFloating {
-            shouldResizeToPeek = true
+        let shouldResizeToPeek: Bool = if !cameFromFloating {
+            true
         } else if let previousRect {
-            shouldResizeToPeek = previousRect.width >= screen.width * 0.88 && previousRect.height >= screen.height * 0.88
+            previousRect.width >= screen.width * 0.88 && previousRect.height >= screen.height * 0.88
         } else {
-            shouldResizeToPeek = false
+            false
         }
 
         if shouldResizeToPeek {

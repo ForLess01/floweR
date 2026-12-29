@@ -10,7 +10,7 @@ struct ConfigEditorTest {
         let toml = "# Mine\nconfig-version = 2\nshow-workspace-notice   =  true # keep me\n\n[gaps]\n    inner.vertical = 5\n"
         assertEquals(
             setConfigOption("show-workspace-notice", to: .bool(false), in: toml).getOrNil(),
-            toml.replacingOccurrences(of: "true # keep me", with: "false # keep me"),
+            toml.replacing("true # keep me", with: "false # keep me"),
         )
     }
 

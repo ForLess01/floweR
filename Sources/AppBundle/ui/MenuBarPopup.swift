@@ -45,7 +45,7 @@ struct MenuBarPopup: View {
         }
         dismiss()
         // SwiftUI doesn't document that this closes a menu bar popup, so make sure
-        Task { @MainActor in
+        Task.startUnstructured { @MainActor in
             try? await Task.sleep(for: .milliseconds(50))
             if let popup, popup.isVisible, popup.isKeyWindow { popup.close() }
         }

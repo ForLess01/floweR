@@ -47,8 +47,8 @@ func workflowMenu(_ token: RunSessionGuard) -> some View {
                 let names = Set(sceneNames)
                 let number = (1...).first { !names.contains("Scene \($0)") } ?? 1
                 runWorkflowFromMenu(SceneCommand(args: SceneCmdArgs(rawArgs: [])
-                    .with(\.action, .initialized(.save))
-                    .with(\.name, "Scene \(number)")), token)
+                        .with(\.action, .initialized(.save))
+                        .with(\.name, "Scene \(number)")), token)
             }
             if sceneNames.isEmpty {
                 Text("No saved scenes")
@@ -58,8 +58,8 @@ func workflowMenu(_ token: RunSessionGuard) -> some View {
             ForEach(sceneNames, id: \.self) { name in
                 Button(name) {
                     runWorkflowFromMenu(SceneCommand(args: SceneCmdArgs(rawArgs: [])
-                        .with(\.action, .initialized(.apply))
-                        .with(\.name, name)), token)
+                            .with(\.action, .initialized(.apply))
+                            .with(\.name, name)), token)
                 }
             }
         }
@@ -82,8 +82,8 @@ func workflowMenu(_ token: RunSessionGuard) -> some View {
             ForEach(placements.reversed(), id: \.app) { placement in
                 Button {
                     runWorkflowFromMenu(PlacementCommand(args: PlacementCmdArgs(rawArgs: [])
-                        .with(\.action, .initialized(.forget))
-                        .with(\.app, placement.app)), token)
+                            .with(\.action, .initialized(.forget))
+                            .with(\.app, placement.app)), token)
                 } label: {
                     Label {
                         Text("Forget \(placement.appName) on Workspace \(placement.workspace)")

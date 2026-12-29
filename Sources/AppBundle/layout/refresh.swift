@@ -155,9 +155,9 @@ func refreshObs(_: AXObserver, _: AXUIElement, notif: CFString, _: UnsafeMutable
     let notif = notif as String
     Task.startUnstructured { @MainActor in
         if !TrayMenuModel.shared.isEnabled {
-        FloatingWindowsPanel.shared.hideImmediately()
-        return
-    }
+            FloatingWindowsPanel.shared.hideImmediately()
+            return
+        }
         scheduleCancellableCompleteRefreshSession(.ax(notif))
     }
 }

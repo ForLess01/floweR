@@ -61,8 +61,8 @@ struct WorkspaceLayout: Codable, Equatable {
     var windowIds: [OpaqueWindowId] { root.windowIds + floating }
 }
 
-private extension FrozenContainer {
-    var windowIds: [OpaqueWindowId] {
+extension FrozenContainer {
+    fileprivate var windowIds: [OpaqueWindowId] {
         children.flatMap { child in
             switch child {
                 case .window(let window): [window.id]
@@ -71,7 +71,7 @@ private extension FrozenContainer {
         }
     }
 
-    @MainActor func restore(to parent: NonLeafTreeNodeObject, windows: [OpaqueWindowId: Window]) -> TilingContainer {
+    @MainActor fileprivate func restore(to parent: NonLeafTreeNodeObject, windows: [OpaqueWindowId: Window]) -> TilingContainer {
         let container = TilingContainer(parent: parent, adaptiveWeight: weight, orientation, layout, index: INDEX_BIND_LAST)
         var restored: [Int: TreeNode] = [:]
         for (index, child) in children.enumerated() {

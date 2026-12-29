@@ -49,7 +49,7 @@ struct PlacementLearnerTest {
         assertEquals(placementLearner.learnedPlacements.map(\.workspace), ["8"])
     }
 
-    @Test func passingByAWindowIsNotWorkingWithIt() async {
+    @Test func passingByAWindowIsNotWorkingWithIt() {
         let clock = TestClock()
         let window = openWindows(1 ... 1, in: "8")[0]
         placementLearner.windowUsed(window)
@@ -177,7 +177,7 @@ struct PlacementLearnerTest {
         assertEquals(placementLearner.learnedPlacements, [])
     }
 
-    @Test func mouseMoveToAnotherMonitorCounts() async {
+    @Test func mouseMoveToAnotherMonitorCounts() {
         let windows = openWindows(1 ... 3, in: "1")
         for window in windows {
             window.bind(to: Workspace.get(byName: "8").rootTilingContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)

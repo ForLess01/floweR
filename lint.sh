@@ -17,11 +17,14 @@ if [ "$(uname -m)" = x86_64 ]; then
     echo 'warning: periphery is disabled on x86_64' > /dev/stderr
 else
     ./script/install-dep.sh --periphery
+    # Periphery doesn't find the index store of Swift 6.4's default build system, so pass the path.
+    # The index store keeps units of old builds, which leads to false positives. Always start from scratch.
+    rm -rf .build/periphery
+    swift build --build-tests --scratch-path .build/periphery
     # Disable superfluous comments detection because it's buggy. todo: report to periphery maintainer
-    # The prebuilt Periphery binary has library search paths tied to its build machine.
-    DYLD_LIBRARY_PATH="$(swiftly use --print-location)/usr/lib" \
-        ./.deps/periphery/periphery scan --quiet \
-            --strict \
-            --disable-redundant-public-analysis \
-            --no-superfluous-ignore-comments
+    ./.deps/periphery/periphery scan --quiet \
+        --index-store-path .build/periphery/out \
+        --strict \
+        --disable-redundant-public-analysis \
+        --no-superfluous-ignore-comments
 fi

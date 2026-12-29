@@ -64,7 +64,7 @@ final class WindowSession {
     func scheduleSave() {
         guard isRestoreDone, !isUnitTest else { return }
         saveTask?.cancel()
-        saveTask = Task { @MainActor [weak self] in
+        saveTask = Task.startUnstructured { @MainActor [weak self] in
             try? await Task.sleep(for: self?.saveDelay ?? .seconds(1))
             guard let self, !Task.isCancelled else { return }
             await self.save()

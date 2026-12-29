@@ -29,7 +29,7 @@ struct CrowdedWorkspacesTest {
     @Test func manyWindowsNeverCrowdAnyWorkspace() async {
         await open(1 ... 40)
         for workspace in Workspace.all { await assertReadable(workspace.name) }
-        assertEquals(Workspace.all.map { $0.allLeafWindowsRecursive.count }.reduce(0, +), 40)
+        assertEquals(Workspace.all.lazy.map { $0.allLeafWindowsRecursive.count }.reduce(0, +), 40)
     }
 
     @Test func rulesDontCrowdAWorkspaceEither() async {

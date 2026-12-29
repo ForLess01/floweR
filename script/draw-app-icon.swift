@@ -32,7 +32,7 @@ struct Icon: View {
     var body: some View {
         let body = RoundedRectangle(cornerRadius: 186, style: .continuous)
         ZStack {
-            body.fill(LinearGradient(colors: [c(0xf9f8f5), c(0xe8e5de)], startPoint: .top, endPoint: .bottom))
+            body.fill(LinearGradient(colors: [c(0xF9F8F5), c(0xE8E5DE)], startPoint: .top, endPoint: .bottom))
                 .overlay {
                     body.strokeBorder(
                         LinearGradient(colors: [.white.opacity(0.9), .black.opacity(0.08)], startPoint: .top, endPoint: .bottom),
@@ -45,7 +45,7 @@ struct Icon: View {
                 .interpolation(.high)
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 630, height: 630)
-                .shadow(color: c(0x132a41).opacity(0.14), radius: 12, y: 8)
+                .shadow(color: c(0x132A41).opacity(0.14), radius: 12, y: 8)
         }
         .frame(width: 824, height: 824)
         .frame(width: 1024, height: 1024)

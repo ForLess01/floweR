@@ -102,8 +102,8 @@ struct PlacementHabits: Codable, Equatable {
         // If N windows are too many, more than N are too. If N are fine, fewer than N are too.
         let largest = max(entry.tooMany.keys.max() ?? 0, entry.fine.keys.max() ?? 0, 3)
         let tooMany = (3 ... largest).first { count in
-            let against = entry.tooMany.filter { $0.key <= count }.values.map { $0.value(at: now) }.reduce(0, +)
-            let inFavor = entry.fine.filter { $0.key >= count }.values.map { $0.value(at: now) }.reduce(0, +)
+            let against = entry.tooMany.filter { $0.key <= count }.values.lazy.map { $0.value(at: now) }.reduce(0, +)
+            let inFavor = entry.fine.filter { $0.key >= count }.values.lazy.map { $0.value(at: now) }.reduce(0, +)
             return against - inFavor >= Self.votesToLimit
         }
         return tooMany.map { $0 - 1 }

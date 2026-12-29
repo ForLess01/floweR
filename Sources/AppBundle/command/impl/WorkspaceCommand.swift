@@ -62,9 +62,9 @@ struct WorkspaceCommand: Command {
                 $0.workspaceMonitorInfo.persistentId == currentMonitor.persistentId ||
                     $0.logicalFamily.contains(where: { $0.workspaceMonitorInfo.persistentId == currentMonitor.persistentId })
             }
-                .toSet()
-                .union([logicalCurrent])
-                .sorted()
+            .toSet()
+            .union([logicalCurrent])
+            .sorted()
         if workspaces.isEmpty { throw "The list of workspaces is empty" }
         let index = workspaces.firstIndex(where: { $0 == target.workspace.primaryWorkspace })
             .map { index in isNext ? index + 1 : index - 1 }

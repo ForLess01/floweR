@@ -80,7 +80,7 @@ public final class FloatingWindowsPanel: NSPanelHud {
             update(items: [], shortcutHint: nil)
             return
         }
-        refreshTask = Task { @MainActor [weak self] in
+        refreshTask = Task.startUnstructured { @MainActor [weak self] in
             try? await Task.sleep(for: self?.refreshDebounce ?? .milliseconds(70))
             guard let self, !Task.isCancelled else { return }
             await self.refreshNow()
@@ -175,7 +175,7 @@ public final class FloatingWindowsPanel: NSPanelHud {
                 return
             }
             withAnimation(FloatingPillMotion.exit) { model.items = [] }
-            hideTask = Task { @MainActor [weak self] in
+            hideTask = Task.startUnstructured { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(FloatingPillMotion.exitSeconds))
                 guard let self, !Task.isCancelled, self.model.items.isEmpty else { return }
                 self.hide()
@@ -271,7 +271,7 @@ public final class FloatingWindowsPanel: NSPanelHud {
     private func releaseOutside(_ event: NSEvent) {
         let release = NSEvent.mouseEvent(
             with: .leftMouseUp,
-            location: CGPoint(x: -10_000, y: -10_000),
+            location: CGPoint(x: -10000, y: -10000),
             modifierFlags: event.modifierFlags,
             timestamp: event.timestamp,
             windowNumber: windowNumber,
@@ -336,7 +336,7 @@ public final class FloatingWindowsPanel: NSPanelHud {
         if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { return moveToRestingPlace() }
         let (from, start) = (frame.origin, ContinuousClock.now)
         settleTarget = target
-        settleTask = Task { @MainActor [weak self] in
+        settleTask = Task.startUnstructured { @MainActor [weak self] in
             while true {
                 try? await Task.sleep(for: .milliseconds(8))
                 guard let self, !Task.isCancelled else { return }

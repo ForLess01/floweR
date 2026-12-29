@@ -43,7 +43,7 @@ public final class NoticePanel: NSPanelHud {
         orderFrontRegardless()
         withAnimation(model.notice == nil ? NoticeMotion.enter(notice) : NoticeMotion.change) { model.notice = notice }
         timer?.cancel()
-        timer = Task { @MainActor [weak self] in
+        timer = Task.startUnstructured { @MainActor [weak self] in
             guard let seconds = self?.queue.visibleSeconds else { return }
             try? await Task.sleep(for: .seconds(seconds))
             guard let self, !Task.isCancelled else { return }

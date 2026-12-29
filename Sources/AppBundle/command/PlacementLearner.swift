@@ -421,7 +421,7 @@ final class PlacementLearner {
         let now = now()
         let apps = state.habits.apps.keys.sorted().map { app in
             let evidence = state.habits.ranking(app: app, now: now)
-                .map { "\($0.workspace): \(($0.score * 10).rounded() / 10)" }
+                .lazy.map { "\($0.workspace): \(($0.score * 10).rounded() / 10)" }
                 .joined(separator: ", ")
             return "\(app) | \(placement(for: app).map { "opens on \($0.workspace)" } ?? "learning") | \(evidence)"
         }
@@ -514,8 +514,8 @@ extension WindowDetectedCallback {
 private func tomlString(_ value: String) -> String {
     if !value.contains("'") && !value.contains("\n") { return "'\(value)'" }
     let escaped = value
-        .replacingOccurrences(of: "\\", with: "\\\\")
-        .replacingOccurrences(of: "\"", with: "\\\"")
-        .replacingOccurrences(of: "\n", with: "\\n")
+        .replacing("\\", with: "\\\\")
+        .replacing("\"", with: "\\\"")
+        .replacing("\n", with: "\\n")
     return "\"\(escaped)\""
 }

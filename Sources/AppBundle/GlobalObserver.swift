@@ -10,7 +10,7 @@ enum GlobalObserver {
             if !TrayMenuModel.shared.isEnabled { return }
             // Coalesce bursts of intermediate screen parameter notifications during display hotplug / wake.
             screenParametersDebounceTask?.cancel()
-            screenParametersDebounceTask = Task { @MainActor in
+            screenParametersDebounceTask = Task.startUnstructured { @MainActor in
                 try? await Task.sleep(for: .milliseconds(200))
                 guard !Task.isCancelled, TrayMenuModel.shared.isEnabled else { return }
                 scheduleCancellableCompleteRefreshSession(.globalObserver(notifName))
@@ -30,7 +30,7 @@ enum GlobalObserver {
             if !TrayMenuModel.shared.isEnabled { return }
             if notifName == NSWorkspace.didActivateApplicationNotification.rawValue ||
                 notifName == NSWorkspace.didUnhideApplicationNotification.rawValue,
-                let activatedPid
+               let activatedPid
             {
                 recordExternalAppActivation(pid: activatedPid)
             }

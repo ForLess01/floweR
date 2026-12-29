@@ -103,11 +103,11 @@ if test $all == 1 || test $swiftformat == 1; then
 fi
 
 if test $all == 1 || test $periphery == 1; then
-    # https://github.com/rendo/periphery/releases
-    periphery_version=1.0.0
+    # https://github.com/peripheryapp/periphery/releases
+    periphery_version=3.8.0
     lazy-download-zip-and-link-bin \
         periphery \
-        https://github.com/rendo/periphery/releases/download/v$periphery_version/periphery-arm-v$periphery_version.zip \
-        '28ef394d85c0b7edc76b9060f519cc03742c865c4a922a2e8efe27344e5e2132  .deps/periphery/dist/zip.zip' \
-        periphery
+        https://github.com/peripheryapp/periphery/releases/download/$periphery_version/periphery-$periphery_version.artifactbundle.zip \
+        'a9c7bfb1483dde1f4b660bc64183161fde3b519b7392add51ec8fe8b846cf494  .deps/periphery/dist/zip.zip' \
+        periphery-$periphery_version.artifactbundle/periphery-$periphery_version-macos/bin/periphery
 fi

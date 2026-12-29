@@ -311,7 +311,7 @@ private func runOnWindowDetectedWithoutUndo(_ window: Window) async {
 
 @MainActor
 private func scheduleHiddenFloatingNoticeCheck(_ window: Window) {
-    Task { @MainActor [weak window] in
+    Task.startUnstructured { @MainActor [weak window] in
         // Give macOS a moment to deliver the focus notification for foreground windows
         try? await Task.sleep(for: .milliseconds(250))
         guard let window, window.isBound, window.lifeStatus != .dead, window.isFloating else { return }

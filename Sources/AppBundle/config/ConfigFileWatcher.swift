@@ -26,6 +26,7 @@ private final class FileSystemWatcher {
     private let url: URL
     private var watchedTarget: URL?
     private var fileWatcher: FileSystemWatcher?
+    // periphery:ignore - Keeps the watchers alive
     private var directoryWatchers: [FileSystemWatcher] = []
     private var reloadTask: Task<Void, any Error>?
 

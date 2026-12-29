@@ -4,6 +4,7 @@ import Foundation
 @MainActor var monitorTopology = MonitorTopology()
 
 struct MonitorTopologySnapshot: Codable, Equatable {
+    // periphery:ignore - Used by Codable and Equatable conformance
     let monitorIds: [String]
     /// Logical workspace name -> physical monitor persistentId
     let workspaceToMonitorId: [String: String]
@@ -150,6 +151,7 @@ final class MonitorTopology {
     }
 
     /// Called after focus moves from `oldWorkspace` to `newWorkspace`.
+    // periphery:ignore:parameters oldWorkspace
     func handleFocusChanged(from oldWorkspace: Workspace, to newWorkspace: Workspace) {
         guard !isApplyingTopology else { return }
         let monitors = Monitor.all
@@ -368,7 +370,7 @@ final class MonitorTopology {
             let monId = monitor.info.persistentId
             let desiredName: String? =
                 snapshot?.visibleWorkspaceByMonitorId[monId]
-                ?? (addedIds.contains(monId) ? state.lastVisibleByMonitor[monId] : nil)
+                    ?? (addedIds.contains(monId) ? state.lastVisibleByMonitor[monId] : nil)
             guard let desiredName else { continue }
             let container = monitor.getWorkspacesContainerOrCreate()
             if isSpanned(desiredName) {

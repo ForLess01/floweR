@@ -25,8 +25,8 @@ func fitTileSizes(weights: [CGFloat], minimums: [CGFloat], total: CGFloat) -> [C
     var fixed = Set<Int>()
     while true {
         let flexible = weights.indices.filter { !fixed.contains($0) }
-        let free = total - fixed.map { minimums[$0] }.reduce(0, +)
-        let flexibleWeight = flexible.map { max(weights[$0], 0) }.reduce(0, +)
+        let free = total - fixed.lazy.map { minimums[$0] }.reduce(0, +)
+        let flexibleWeight = flexible.lazy.map { max(weights[$0], 0) }.reduce(0, +)
         var sizes = weights
         for i in fixed { sizes[i] = minimums[i] }
         for i in flexible {
@@ -80,7 +80,7 @@ extension Window {
         lastRequestedTileSize = requested
         tileFitTask?.cancel()
         if isUnitTest { return }
-        tileFitTask = Task { @MainActor [weak self] in
+        tileFitTask = Task.startUnstructured { @MainActor [weak self] in
             try? await Task.sleep(for: tileFitCheckDelay)
             guard let self, !Task.isCancelled else { return }
             await self.checkTileFit(requested)

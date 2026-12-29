@@ -222,7 +222,9 @@ private struct WorkScene: Codable {
 }
 
 struct SceneWindowIdentity: Codable, Hashable {
+    // periphery:ignore - Used by Codable and Hashable conformance
     let app: String
+    // periphery:ignore - Used by Codable and Hashable conformance
     let title: String
 }
 

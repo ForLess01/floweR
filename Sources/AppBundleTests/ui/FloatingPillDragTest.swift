@@ -195,7 +195,7 @@ final class FloatingPillDragTest {
         assertEquals(panel.frame.size, FloatingIndicatorOrientation.vertical.panelSize)
     }
 
-    @Test func pillCannotLeaveTheScreen() throws {
+    @Test func pillCannotLeaveTheScreen() {
         press()
         move(by: 100_000, 100_000)
         send(.leftMouseUp)

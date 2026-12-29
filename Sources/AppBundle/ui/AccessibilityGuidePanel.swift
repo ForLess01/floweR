@@ -123,7 +123,7 @@ private struct AccessibilityGuideView: View {
         }
         .onChangeCompat(of: viewModel.axPermissionStatus) { status in
             if status == .granted {
-                Task { @MainActor in
+                Task.startUnstructured { @MainActor in
                     try? await Task.sleep(for: .milliseconds(1600))
                     if TrayMenuModel.shared.axPermissionStatus == .granted {
                         onDismiss()
@@ -257,7 +257,7 @@ private struct AccessibilityGuideView: View {
                     Button {
                         guard !isResetting else { return }
                         isResetting = true
-                        Task { @MainActor in
+                        Task.startUnstructured { @MainActor in
                             let result = await resetAccessibilityAndOpenSettings()
                             isResetting = false
                             if result == .failedToOpenSettings {
