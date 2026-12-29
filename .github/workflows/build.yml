@@ -66,7 +66,7 @@ jobs:
         run: |
           # "-" means "Sign to run locally". There is no flower-codesign-certificate on GH Actions
           ./build-release.sh --codesign-identity -
-          brew trust rendo/tap
+          brew trust forless01/local-tap
           ./install-from-sources.sh --dont-rebuild
       - run: cat ./.release/build-cli.log
         if: ${{ always() }}

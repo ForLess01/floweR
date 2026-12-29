@@ -1,0 +1,42 @@
+name: release
+
+# Push a version tag, for example v1.0.6, to build and publish a release.
+# Then copy flower.rb from the release assets to Casks/flower.rb in https://github.com/ForLess01/homebrew-tap
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+env:
+  FLOWER_VERBOSE_BUILD: 1
+  SWIFTPM_WARNINGS_AS_ERRORS: 1
+
+jobs:
+  release:
+    name: release
+    runs-on: macos-26
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: ./.github/gh-actions-runner-xcode-select.sh
+      - run: brew install bash fish
+      - run: HOMEBREW_DISABLE_LOAD_FORMULA=1 brew update # Needed for swiftly :(
+      - run: brew install swiftly
+      - run: swiftly init --skip-install --assume-yes --verbose && swiftly install
+      # "-" means ad-hoc signature. There is no flower-codesign-certificate on GH Actions
+      - run: ./build-release.sh --build-version "${GITHUB_REF_NAME#v}" --codesign-identity -
+      - run: cat ./.release/build-cli.log ./.release/build-app.log
+        if: ${{ always() }}
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" ".release/floweR-v$version.zip" --verify-tag --title "floweR $version" --generate-notes
+          # Download the published zip, so that the cask has the checksum of what users get
+          ./script/build-brew-cask.sh \
+              --cask-name flower \
+              --zip-uri "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/floweR-v$version.zip" \
+              --build-version "$version"
+          gh release upload "$GITHUB_REF_NAME" .release/flower.rb
