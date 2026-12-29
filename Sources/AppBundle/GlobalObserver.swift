@@ -80,13 +80,16 @@ enum GlobalObserver {
         NSEvent.addGlobalMonitorForEvents(matching: .leftMouseUp) { _ in
             guard let token: RunSessionGuard = .isServerEnabled else { return }
             // todo reduce number of refreshSession in the callback
-            //  resetManipulatedWithMouseIfPossible might call its own refreshSession
+            //  finishMouseManipulation might call its own refreshSession
             //  The end of the callback calls refreshSession
             Task.startUnstructured { @MainActor in
-                try await resetManipulatedWithMouseIfPossible()
+                let wasManipulatingWindow = try await finishMouseManipulation()
                 let mouseLocation = mouseLocation
                 let clickedMonitor = mouseLocation.monitorApproximation
                 switch true {
+                    // The mouse can still be on the old monitor when the window is dropped on another one. It's not a click
+                    case wasManipulatingWindow:
+                        scheduleCancellableCompleteRefreshSession(.globalObserverLeftMouseUp)
                     // Detect clicks on desktop of different monitors
                     case clickedMonitor.visibleRect.contains(mouseLocation) && clickedMonitor.visibleWorkspace != globalFocus.workspace:
                         _ = try await runLightSession(.globalObserverLeftMouseUp, token) {

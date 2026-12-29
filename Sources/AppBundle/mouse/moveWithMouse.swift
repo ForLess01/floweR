@@ -32,11 +32,14 @@ private func moveWithMouse(_ window: Window) async throws { // todo cover with t
     resetClosedWindowsCache()
     switch window.windowParentCases {
         case .floatingWindowsContainer:
+            if isLeftMouseButtonDown { currentlyManipulatedWithMouseWindowId = window.windowId }
             try await moveFloatingWindow(window)
         case .macosFullscreenWindowsContainer, .macosMinimizedWindowsContainer, .macosPopupWindowsContainer, .macosHiddenAppsWindowsContainer:
             return // Unconventional windows can't be moved with mouse
         case .tilingContainer:
-            moveTilingWindow(window)
+            guard isLeftMouseButtonDown else { return } // The mouse was released while runLightSession was awaiting. The drag is already finished
+            currentlyManipulatedWithMouseWindowId = window.windowId
+            moveTilingWindow(window, mouse: mouseLocation)
         case nil: return
     }
 }
@@ -46,18 +49,18 @@ func moveFloatingWindow(_ window: Window) async throws {
     guard let targetWorkspace = try await window.getCenter(.cancellable)?.monitorApproximation.visibleWorkspace else { return }
     // The window may have closed or changed layout while reading its position.
     guard window.isFloating, let currentWorkspace = window.nodeWorkspace, currentWorkspace !== targetWorkspace else { return }
-    if isLeftMouseButtonDown { workflow.beginMouseChange() }
+    let isDragged = currentlyManipulatedWithMouseWindowId == window.windowId
+    if isDragged { workflow.beginMouseChange() }
     window.bindAsFloatingWindow(to: targetWorkspace)
-    if isLeftMouseButtonDown { placementLearner.recordManualMove(window, from: currentWorkspace, to: targetWorkspace) }
+    // The focus stays on the old workspace otherwise. Focusing another window makes macOS drop the dragged one
+    _ = window.focusWindow()
+    if isDragged { placementLearner.recordManualMove(window, from: currentWorkspace, to: targetWorkspace) }
 }
 
 @MainActor
-private func moveTilingWindow(_ window: Window) {
+func moveTilingWindow(_ window: Window, mouse mouseLocation: Point) {
     noAwait {
-        guard isLeftMouseButtonDown else { return } // The mouse was released while runLightSession was awaiting. The drag is already finished
-        currentlyManipulatedWithMouseWindowId = window.windowId
         window.lastAppliedLayoutPhysicalRect = nil
-        let mouseLocation = mouseLocation
         let targetWorkspace = mouseLocation.monitorApproximation.visibleWorkspace
         let swapTarget = mouseLocation
             .findWindowRecursively(in: targetWorkspace.rootTilingContainer, virtual: false, fullscreenCoversAll: false)?
@@ -80,6 +83,7 @@ private func moveTilingWindow(_ window: Window) {
             workflow.beginMouseChange()
             let sourceWorkspace = window.nodeWorkspace
             window.bind(to: parent, adaptiveWeight: WEIGHT_AUTO, index: index)
+            _ = window.focusWindow() // Same as in moveFloatingWindow
             placementLearner.recordManualMove(window, from: sourceWorkspace, to: targetWorkspace)
         } else if let swapTarget {
             workflow.beginMouseChange()

@@ -6,6 +6,11 @@ struct MoveMouseCommand: Command {
     /*conforms*/ let shouldResetClosedWindowsCache = false
 
     func run(_ env: CmdEnv, _ io: CmdIo) async -> BinaryExitCode {
+        // The mouse holds the window. Moving it away separates them or drops the window
+        if currentlyManipulatedWithMouseWindowId != nil {
+            let msg = "Can't move the mouse while it moves or resizes a window"
+            return args.failIfNoop ? .fail(io.err(msg)) : .succ(io.err(msg))
+        }
         let mouse = mouseLocation
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
         switch args.mouseTarget.val {

@@ -19,13 +19,15 @@ flower move-mouse [-h|--help] [--fail-if-noop] <mouse-position>
 // tag::body[]
 {manpurpose}
 
+The command does nothing while you move or resize a window with the mouse.
+
 // =========================================================== Options
 include::./util/conditional-options-header.adoc[]
 
 -h, --help:: Print help
 
 --fail-if-noop::
-Exit with non-zero exit code if mouse is already at the requested position.
+Exit with non-zero exit code if mouse is already at the requested position, or if you are moving or resizing a window with the mouse.
 The flag is compatible only with `window-lazy-center` and `monitor-lazy-center` arguments.
 
 // =========================================================== Arguments

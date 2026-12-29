@@ -33,6 +33,7 @@ extension TreeNode {
                 let cm = CancellationMode.cancellable
                 let rects = try await windows.mapConcurrentlyOnMain(cm) { try await $0.getAxRect(cm) } // Probably not idempotent
                 for (window, windowRect) in zip(windows, rects) {
+                    if window.windowId == currentlyManipulatedWithMouseWindowId { continue } // It follows the mouse
                     window.lastAppliedLayoutPhysicalRect = nil
                     window.lastAppliedLayoutVirtualRect = nil
                     window.layoutFloatingWindow(context, windowRect)

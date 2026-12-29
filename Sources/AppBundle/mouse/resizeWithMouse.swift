@@ -27,16 +27,24 @@ func resizedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutabl
     }
 }
 
+/// Call when the mouse button is released. Returns true if the user was moving or resizing a window
 @MainActor
-func resetManipulatedWithMouseIfPossible() async throws {
+func finishMouseManipulation() async throws -> Bool {
+    let manipulated = currentlyManipulatedWithMouseWindowId
+    // The last move may not be processed yet. Without this the layout returns the window to the monitor that it came from
+    if let window = manipulated.flatMap({ Window.get(byId: $0) }), window.isFloating {
+        try? await moveFloatingWindow(window) // A failure must not leave the window marked as dragged
+        await refreshModel_nonCancellable() // Run the focus callbacks while move-mouse still knows about the drag
+    }
     workflow.finishMouseChange()
-    if currentlyManipulatedWithMouseWindowId != nil {
+    if manipulated != nil {
         currentlyManipulatedWithMouseWindowId = nil
         for workspace in Workspace.all {
             workspace.resetResizeWeightBeforeResizeRecursive()
         }
         scheduleCancellableCompleteRefreshSession(.resetManipulatedWithMouse, optimisticallyPreLayoutWorkspaces: true)
     }
+    return manipulated != nil
 }
 
 private let adaptiveWeightBeforeResizeWithMouseKey = TreeNodeLocal<CGFloat>()
