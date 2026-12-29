@@ -494,15 +494,17 @@ private struct SettingsWindowView: View {
             }
             .padding(.vertical, 4)
 
-            HStack(spacing: 8) {
-                Button("Open Accessibility Settings") {
-                    _ = requestAccessibilityPermissionAndOpenSettings()
+            if viewModel.axPermissionStatus != .granted {
+                HStack(spacing: 8) {
+                    Button("Open Accessibility Settings") {
+                        _ = requestAccessibilityPermissionAndOpenSettings()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    Button("Show Guided Setup") {
+                        AccessibilityGuideController.shared.show()
+                    }
+                    .buttonStyle(.bordered)
                 }
-                .buttonStyle(.borderedProminent)
-                Button("Show Guided Setup") {
-                    AccessibilityGuideController.shared.show()
-                }
-                .buttonStyle(.bordered)
             }
         }
     }

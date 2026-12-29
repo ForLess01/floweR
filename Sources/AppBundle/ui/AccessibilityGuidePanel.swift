@@ -13,10 +13,9 @@ final class AccessibilityGuideController {
     private init() {}
 
     func show() {
-        guard !isUnitTest else { return }
+        guard !isUnitTest, TrayMenuModel.shared.axPermissionStatus != .granted else { return }
         let panel = panel ?? makePanel()
         self.panel = panel
-        fitPanelHeight(panel)
         positionBesideSystemSettings(panel)
         panel.orderFrontRegardless()
     }
@@ -27,28 +26,29 @@ final class AccessibilityGuideController {
 
     func makePanel(displayAppName: String = flowerAppName) -> NSPanel {
         let panel = AccessibilityGuidePanel()
-        let rootView = AccessibilityGuideView(
+        let guide = AccessibilityGuideView(
             displayAppName: displayAppName,
             onDismiss: { [weak self] in self?.hide() },
+            onResize: { [weak panel] height in
+                // After the current layout pass. Resizing in the middle of it starts another pass inside of it.
+                Task.startUnstructured { @MainActor in panel?.setHeight(height) }
+            },
         )
         .environmentObject(TrayMenuModel.shared)
+        let measured = NSHostingController(rootView: guide).sizeThatFits(in: CGSize(width: 360, height: CGFloat.greatestFiniteMagnitude))
+        let size = NSSize(width: 360, height: ceil(measured.height))
 
-        let controller = NSHostingController(rootView: rootView)
-        controller.sizingOptions = .preferredContentSize
-        panel.contentViewController = controller
-        let target = controller.sizeThatFits(in: CGSize(width: 360, height: CGFloat.greatestFiniteMagnitude))
-        panel.setContentSize(NSSize(width: 360, height: max(ceil(target.height), 210)))
+        // Never let SwiftUI resize the window. When the content changes quickly, its animated resize lays out the window
+        // again from inside of a layout pass, until the stack overflows. See NoticePanel too.
+        let hostingView = NSHostingView(rootView: guide.frame(maxHeight: .infinity, alignment: .top))
+        hostingView.sizingOptions = []
+        let container = NSView(frame: NSRect(origin: .zero, size: size))
+        hostingView.frame = container.bounds
+        hostingView.autoresizingMask = [.width, .height]
+        container.addSubview(hostingView)
+        panel.setContentSize(size)
+        panel.contentView = container
         return panel
-    }
-
-    private func fitPanelHeight(_ panel: NSPanel) {
-        if let hosting = panel.contentViewController {
-            hosting.view.layoutSubtreeIfNeeded()
-            let fitting = hosting.view.fittingSize
-            if fitting.height > 0 {
-                panel.setContentSize(NSSize(width: 360, height: max(ceil(fitting.height), 210)))
-            }
-        }
     }
 
     private func positionBesideSystemSettings(_ panel: NSPanel) {
@@ -86,12 +86,20 @@ private final class AccessibilityGuidePanel: NSPanel {
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+
+    /// Keeps the top edge in place
+    func setHeight(_ height: CGFloat) {
+        let height = ceil(height)
+        if height <= 0 || height == frame.height { return }
+        setFrame(NSRect(x: frame.minX, y: frame.maxY - height, width: frame.width, height: height), display: true)
+    }
 }
 
 private struct AccessibilityGuideView: View {
     @EnvironmentObject var viewModel: TrayMenuModel
     let displayAppName: String
     let onDismiss: () -> Void
+    let onResize: (CGFloat) -> Void
 
     @State private var actionError: String?
     @State private var isResetting = false
@@ -120,6 +128,13 @@ private struct AccessibilityGuideView: View {
         .overlay {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(.primary.opacity(0.14), lineWidth: 1)
+        }
+        .background {
+            GeometryReader { geometry in
+                Color.clear
+                    .onAppear { onResize(geometry.size.height) }
+                    .onChangeCompat(of: geometry.size.height) { onResize($0) }
+            }
         }
         .onChangeCompat(of: viewModel.axPermissionStatus) { status in
             if status == .granted {
@@ -234,9 +249,7 @@ private struct AccessibilityGuideView: View {
     private var troubleshootingSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             Button {
-                withAnimation(.easeOut(duration: 0.16)) {
-                    showTroubleshooting.toggle()
-                }
+                showTroubleshooting.toggle()
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: showTroubleshooting ? "chevron.down" : "chevron.right")
