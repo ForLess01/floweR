@@ -98,12 +98,25 @@ private struct SettingsWindowView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(SettingsSection.allCases, selection: $section) { item in
-                Label(item.rawValue, systemImage: item.icon)
-                    .tag(item)
+            VStack(spacing: 0) {
+                VStack(spacing: 5) {
+                    FlowerFullLogoView()
+                        .frame(height: 78)
+                    Text("v\(flowerAppVersion)")
+                        .font(.caption2.monospaced())
+                        .foregroundStyle(.tertiary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 14)
+                .padding(.bottom, 10)
+
+                List(SettingsSection.allCases, selection: $section) { item in
+                    Label(item.rawValue, systemImage: item.icon)
+                        .tag(item)
+                }
+                .listStyle(.sidebar)
             }
-            .listStyle(.sidebar)
-            .navigationSplitViewColumnWidth(min: 175, ideal: 192, max: 220)
+            .navigationSplitViewColumnWidth(min: 184, ideal: 200, max: 224)
         } detail: {
             VStack(spacing: 0) {
                 detailHeader
@@ -574,5 +587,29 @@ private struct SettingsWindowView: View {
             return FileManager.default.displayName(atPath: url.path)
         }
         return entry
+    }
+}
+
+private struct FlowerFullLogoView: View {
+    var body: some View {
+        if NSImage(named: NSImage.Name("FlowerLogo")) != nil {
+            Image("FlowerLogo")
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .accessibilityLabel(flowerAppName)
+        } else {
+            VStack(spacing: 4) {
+                if let icon = NSApp?.applicationIconImage {
+                    Image(nsImage: icon)
+                        .resizable()
+                        .interpolation(.high)
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 44, height: 44)
+                }
+                Text(flowerAppName)
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+            }
+        }
     }
 }
