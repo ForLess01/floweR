@@ -4,25 +4,63 @@ import SwiftUI
 
 public let settingsWindowId = "\(flowerAppName).settings"
 
+/// Manages the native macOS Settings window reliably from the menu bar app.
 @MainActor
-public func getSettingsWindow(viewModel: TrayMenuModel) -> some Scene {
-    SwiftUI.Window("\(flowerAppName) Settings", id: settingsWindowId) {
-        SettingsWindowView()
-            .environmentObject(viewModel)
-            .onAppear {
-                activateSettingsWindow()
-            }
-    }
-    .defaultSize(width: 720, height: 540)
-    .windowResizability(.contentMinSize)
-}
+final class SettingsWindowController {
+    static let shared = SettingsWindowController()
 
-@MainActor
-func activateSettingsWindow() {
-    NSApp.setActivationPolicy(.accessory)
-    NSApp.activate(ignoringOtherApps: true)
-    for window in NSApplication.shared.windows where window.identifier?.rawValue == settingsWindowId {
+    private var window: NSWindow?
+
+    private init() {}
+
+    func show() {
+        guard !isUnitTest else { return }
+        let window: NSWindow
+        if let existing = self.window {
+            window = existing
+        } else {
+            let created = makeWindow()
+            centerOnActiveScreen(created)
+            self.window = created
+            window = created
+        }
+        NSApp.setActivationPolicy(.accessory)
+        NSApp.activate(ignoringOtherApps: true)
+        if window.isMiniaturized {
+            window.deminiaturize(nil)
+        }
         window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
+    }
+
+    func makeWindow() -> NSWindow {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 740, height: 540),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false,
+        )
+        window.identifier = NSUserInterfaceItemIdentifier(settingsWindowId)
+        window.title = "\(flowerAppName) Settings"
+        window.minSize = NSSize(width: 680, height: 480)
+        window.isReleasedWhenClosed = false
+        window.collectionBehavior = [.moveToActiveSpace]
+        window.toolbarStyle = .unified
+        window.contentView = NSHostingView(
+            rootView: SettingsWindowView().environmentObject(TrayMenuModel.shared),
+        )
+        return window
+    }
+
+    private func centerOnActiveScreen(_ window: NSWindow) {
+        let screenFrame = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame
+            ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let size = window.frame.size
+        let origin = NSPoint(
+            x: screenFrame.midX - size.width / 2,
+            y: screenFrame.midY - size.height / 2,
+        )
+        window.setFrameOrigin(origin)
     }
 }
 

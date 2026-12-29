@@ -12,7 +12,6 @@ struct MenuBarPopup: View {
 
     @EnvironmentObject var viewModel: TrayMenuModel
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openWindow) private var openWindow
     @State var page: Page = .workspaces
     @State private var permissionError: String?
 
@@ -54,11 +53,7 @@ struct MenuBarPopup: View {
 
     private func openSettingsWindow() {
         close()
-        openWindow(id: settingsWindowId)
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(30))
-            activateSettingsWindow()
-        }
+        SettingsWindowController.shared.show()
     }
 
     private var permission: some View {

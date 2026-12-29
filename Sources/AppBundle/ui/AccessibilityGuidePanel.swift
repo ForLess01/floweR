@@ -8,7 +8,7 @@ import SwiftUI
 final class AccessibilityGuideController {
     static let shared = AccessibilityGuideController()
 
-    private var panel: AccessibilityGuidePanel?
+    private var panel: NSPanel?
 
     private init() {}
 
@@ -16,6 +16,12 @@ final class AccessibilityGuideController {
         guard !isUnitTest else { return }
         let panel = panel ?? makePanel()
         self.panel = panel
+        if let hostingView = panel.contentView {
+            let fittingSize = hostingView.fittingSize
+            if fittingSize.height > 0 {
+                panel.setContentSize(NSSize(width: 360, height: fittingSize.height))
+            }
+        }
         positionBesideSystemSettings(panel)
         panel.orderFrontRegardless()
     }
@@ -24,7 +30,7 @@ final class AccessibilityGuideController {
         panel?.orderOut(nil)
     }
 
-    private func makePanel() -> AccessibilityGuidePanel {
+    func makePanel() -> NSPanel {
         let panel = AccessibilityGuidePanel()
         let rootView = AccessibilityGuideView(
             onDismiss: { [weak self] in self?.hide() },
@@ -35,7 +41,7 @@ final class AccessibilityGuideController {
         hostingView.sizingOptions = [.preferredContentSize]
         panel.contentView = hostingView
         let fittingSize = hostingView.fittingSize
-        panel.setContentSize(NSSize(width: 360, height: max(fittingSize.height, 320)))
+        panel.setContentSize(NSSize(width: 360, height: max(fittingSize.height, 180)))
         return panel
     }
 
@@ -62,7 +68,8 @@ private final class AccessibilityGuidePanel: NSPanel {
             defer: false,
         )
         level = .floating
-        collectionBehavior = [.canJoinAllSpaces, .moveToActiveSpace, .fullScreenAuxiliary]
+        // Note: .canJoinAllSpaces and .moveToActiveSpace are mutually exclusive in AppKit and raise NSInvalidArgumentException if combined.
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         isReleasedWhenClosed = false
         hidesOnDeactivate = false
         isMovableByWindowBackground = true

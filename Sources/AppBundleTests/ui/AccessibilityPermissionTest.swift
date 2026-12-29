@@ -191,4 +191,18 @@ struct AccessibilityPermissionTest {
             "open:\(accessibilitySettingsURLs[0].absoluteString)",
         ])
     }
+
+    @Test func guidePanelAndSettingsWindowInstantiateWithValidCollectionBehavior() {
+        let guidePanel = AccessibilityGuideController.shared.makePanel()
+        #expect(guidePanel.collectionBehavior.contains(.canJoinAllSpaces))
+        #expect(!guidePanel.collectionBehavior.contains(.moveToActiveSpace))
+        #expect(guidePanel.frame.width == 360)
+        #expect(guidePanel.frame.height >= 180)
+
+        let settingsWindow = SettingsWindowController.shared.makeWindow()
+        assertEquals(settingsWindow.identifier?.rawValue, settingsWindowId)
+        #expect(settingsWindow.collectionBehavior.contains(.moveToActiveSpace))
+        #expect(!settingsWindow.collectionBehavior.contains(.canJoinAllSpaces))
+        #expect(settingsWindow.isReleasedWhenClosed == false)
+    }
 }
