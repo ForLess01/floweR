@@ -9,6 +9,7 @@ func scheduleCancellableCompleteRefreshSession(
     _ event: RefreshSessionEvent,
     optimisticallyPreLayoutWorkspaces: Bool = false,
 ) {
+    if isUnitTest { return } // The session reads and lays out windows of real apps
     activeRefreshTask?.cancel()
     let prev = activeRefreshTask
     activeRefreshTask = Task.startUnstructured { @MainActor in
